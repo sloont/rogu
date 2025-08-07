@@ -6,11 +6,15 @@ class Actor;
 class Map;
 
 class Engine {
+  bool computeFov;
+
 public:
   std::vector<Actor *> actors;
   Actor *player;
   Map *map;
+
   bool running;
+  int fovRadius;
 
   Engine();
   ~Engine();

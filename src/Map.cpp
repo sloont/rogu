@@ -9,7 +9,6 @@ static constexpr int ROOM_MIN_SIZE = 6;
 constexpr auto YELLOW = TCOD_ColorRGB{255, 255, 0};
 
 extern tcod::Console g_console;
-extern Engine engine;
 
 class BspListener final : public ITCODBspCallback
 {
@@ -63,6 +62,8 @@ Map::Map(const int width, const int height)
      height(height)
 {
    tiles = new Tile[ width * height ];
+   map = new TCODMap(width, height);
+
    TCODBsp bsp(0, 0, width, height);
 
    bsp.splitRecursive(
@@ -80,11 +81,35 @@ Map::Map(const int width, const int height)
 Map::~Map()
 {
    delete [] tiles;
+   delete map;
 }
 
 bool Map::isWall(const int x, const int y) const
 {
-   return !tiles[ x + y * width ].canWalk;
+   return !map->isWalkable(x, y);
+}
+
+bool Map::isInFov(const int x, const int y) const
+{
+   if (map->isInFov(x, y)) {
+      tiles[x + y * width ].explored = true;
+      return true;
+   }
+
+   return false;
+}
+
+bool Map::isExplored(const int x, const int y) const
+{
+   return tiles[ x + y * width ].explored;
+}
+
+void Map::computeFov() const {
+   map->computeFov(
+      engine.player->x,
+      engine.player->y,
+      engine.fovRadius
+   );
 }
 
 void Map::dig(int x1, int y1, int x2, int y2) const {
@@ -96,7 +121,7 @@ void Map::dig(int x1, int y1, int x2, int y2) const {
 
    for (int tile_x = x1; tile_x <= x2; tile_x++)
       for (int tile_y = y1; tile_y <= y2; tile_y++)
-         tiles[ tile_x + tile_y * width ].canWalk = true;
+         map->setProperties(tile_x, tile_y, true, true);
 }
 
 void Map::createRoom(
@@ -136,12 +161,18 @@ void Map::setWall(const int x, const int y) const {
 
 void Map::render() const
 {
-   static constexpr TCOD_ColorRGB darkWall{0, 0, 100};
-   static constexpr TCOD_ColorRGB darkGround{50, 50, 150};
+   static constexpr TCOD_ColorRGB DARK_WALL{0, 0, 100};
+   static constexpr TCOD_ColorRGB DARK_GROUND{50, 50, 150};
+   static constexpr TCOD_ColorRGB LIGHT_WALL{130, 110, 50};
+   static constexpr TCOD_ColorRGB LIGHT_GROUND{200, 180, 50};
 
    for (int x = 0; x < width; x++) {
      for (int y = 0; y < height; y++) {
-       g_console.at({x, y}).bg = isWall(x, y) ? darkWall : darkGround;
+        if (isInFov(x, y))
+           g_console.at({x, y}).bg = isWall(x, y) ? LIGHT_WALL : LIGHT_GROUND;
+
+        else if (isExplored(x, y))
+           g_console.at({x, y}).bg = isWall(x, y) ? DARK_WALL : DARK_GROUND;
      }
    }
 }

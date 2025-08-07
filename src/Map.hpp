@@ -3,9 +3,11 @@
 
 struct Tile {
   bool canWalk; // can we walk through this tile?
+  bool explored; // has the player already seen this tile?
 
   Tile()
-    : canWalk(false)
+    : canWalk(false),
+    explored(false)
   {
   }
 };
@@ -19,10 +21,14 @@ public:
   ~Map();
 
   [[nodiscard]] bool isWall(int x, int y) const;
+  bool isInFov(int x, int y) const;
+  bool isExplored(int x, int y) const;
+  void computeFov() const;
   void render() const;
 
 protected:
   Tile *tiles;
+  TCODMap *map;
   friend class BspListener;
 
   void dig(int x1, int y1, int x2, int y2) const;
