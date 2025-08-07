@@ -2,11 +2,11 @@
 #define MAP_HPP
 
 struct Tile {
-  bool canWalk; // can we walk throught this tile?
+  bool canWalk; // can we walk through this tile?
 
   Tile()
-    : canWalk(true) {
-
+    : canWalk(false)
+  {
   }
 };
 
@@ -18,13 +18,16 @@ public:
   Map(int width, int height);
   ~Map();
 
-  bool isWall(int x, int y) const;
+  [[nodiscard]] bool isWall(int x, int y) const;
   void render() const;
 
 protected:
   Tile *tiles;
+  friend class BspListener;
 
-  void setWall(int x, int y);
+  void dig(int x1, int y1, int x2, int y2) const;
+  void createRoom(bool first, int x1, int y1, int x2, int y2) const;
+  void setWall(int x, int y) const;
 };
 
 #endif //MAP_HPP

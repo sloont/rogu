@@ -1,19 +1,80 @@
-#include "Map.hpp"
-
-#include <iostream>
-
 #include "libtcod.hpp"
+#include "Map.hpp"
+#include "Actor.hpp"
+#include "Engine.hpp"
+
+static constexpr int ROOM_MAX_SIZE = 12;
+static constexpr int ROOM_MIN_SIZE = 6;
+
+constexpr auto YELLOW = TCOD_ColorRGB{255, 255, 0};
 
 extern tcod::Console g_console;
+extern Engine engine;
+
+class BspListener final : public ITCODBspCallback
+{
+   Map &map; // a map to dig
+   int roomNum; // room number
+   int last_x{}, last_y{}; // center of the last room
+
+public:
+   explicit BspListener(Map &map)
+      : map(map),
+      roomNum(0)
+   {
+   }
+
+   bool visitNode(TCODBsp *node, void *userData) override
+   {
+      if (node->isLeaf()) {
+         //dig a room
+         TCODRandom *rng=TCODRandom::getInstance();
+
+         const int w = rng->getInt(ROOM_MIN_SIZE, node->w - 2);
+         const int h = rng->getInt(ROOM_MIN_SIZE, node->h - 2);
+         const int x = rng->getInt(node->x + 1, node->x + node->w - w - 1);
+         const int y = rng->getInt(node->y + 1, node->y + node->h - h - 1);
+
+         map.createRoom(
+            roomNum == 0,
+            x,
+            y,
+            x + w - 1,
+            y + h - 1
+         );
+
+         if (roomNum != 0) {
+            // dig a corridor from the last room
+            map.dig(last_x, last_y, x + w / 2, last_y);
+            map.dig(x + w / 2, last_y, x + w / 2, y + h / 2);
+         }
+
+         last_x = x + w / 2;
+         last_y = y + h / 2;
+         roomNum++;
+      }
+
+      return true;
+   }
+};
 
 Map::Map(const int width, const int height)
    : width(width),
      height(height)
 {
    tiles = new Tile[ width * height ];
+   TCODBsp bsp(0, 0, width, height);
 
-   setWall(30, 22);
-   setWall(50, 22);
+   bsp.splitRecursive(
+      nullptr,
+      8,
+      ROOM_MAX_SIZE,
+      ROOM_MAX_SIZE,
+      1.5f,
+      1.5f
+   );
+   BspListener listener(*this);
+   bsp.traverseInvertedLevelOrder(&listener, nullptr);
 }
 
 Map::~Map()
@@ -21,13 +82,55 @@ Map::~Map()
    delete [] tiles;
 }
 
-bool Map::isWall(int x, int y) const
+bool Map::isWall(const int x, const int y) const
 {
    return !tiles[ x + y * width ].canWalk;
 }
 
-void Map::setWall(int x, int y)
-{
+void Map::dig(int x1, int y1, int x2, int y2) const {
+   if (x2 < x1)
+      std::swap(x1, x2);
+
+   if (y2 < y1)
+      std::swap(y1, y2);
+
+   for (int tile_x = x1; tile_x <= x2; tile_x++)
+      for (int tile_y = y1; tile_y <= y2; tile_y++)
+         tiles[ tile_x + tile_y * width ].canWalk = true;
+}
+
+void Map::createRoom(
+   const bool first,
+   const int x1,
+   const int y1,
+   const int x2,
+   const int y2
+) const {
+   dig(x1, y1, x2, y2);
+
+   if (first) {
+      // put the player in the first room
+      engine.player->x = (x1 + x2) / 2;
+      engine.player->y = (y1 + y2) / 2;
+   }
+   else {
+      if (
+         TCODRandom *rng = TCODRandom::getInstance();
+         rng->getInt(0, 3) == 0
+      )
+         engine.actors.emplace_back(
+            new Actor(
+               (x1 + x2) / 2,
+               (y1 + y2) / 2,
+               '@',
+               YELLOW
+            )
+         );
+   }
+}
+
+
+void Map::setWall(const int x, const int y) const {
    tiles[ x + y * width ].canWalk = false;
 }
 

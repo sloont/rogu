@@ -9,7 +9,6 @@ class Engine {
 public:
   std::vector<Actor *> actors;
   Actor *player;
-  Actor *npc;
   Map *map;
   bool running;
 
@@ -17,7 +16,7 @@ public:
   ~Engine();
 
   void update();
-  void render();
+  void render() const;
 };
 
 extern Engine engine;

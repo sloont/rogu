@@ -7,7 +7,7 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
 endif()
 
 project(
-    libtcod-vcpkg-template  # Project name, change this as needed.
+    rogue  # Project name, change this as needed.
     LANGUAGES C CXX
 )
 
@@ -49,6 +49,7 @@ endif()
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(libtcod CONFIG REQUIRED)
+
 target_link_libraries(
     ${PROJECT_NAME}
     PRIVATE

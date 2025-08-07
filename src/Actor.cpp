@@ -1,12 +1,9 @@
 #include "Actor.hpp"
-
-#include <iostream>
-
 #include "libtcod.hpp"
 
 extern tcod::Console g_console;
 
-Actor::Actor(int x, int y, int ch, const TCOD_ColorRGB& color)
+Actor::Actor(const int x, const int y, const int ch, const TCOD_ColorRGB &color)
    : x(x),
      y(y),
      ch(ch),

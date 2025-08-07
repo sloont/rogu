@@ -9,16 +9,17 @@
 extern tcod::Console g_console;
 extern tcod::Context g_context;
 
-constexpr int WIDTH = 80;
-constexpr int HEIGHT = 40;
+static constexpr int WIDTH = 80;
+static constexpr int HEIGHT = 40;
+
+static constexpr auto WHITE = tcod::ColorRGB{255, 255, 255};
 
 Engine::Engine()
 {
   running = true;
   player = new Actor(40, 25, '@', TCOD_ColorRGB{255, 255, 255});
   actors.emplace_back(player);
-  npc = new Actor(60, 13, '@', TCOD_ColorRGB{100, 200, 200});
-  actors.emplace_back(npc);
+
   map = new Map(WIDTH, HEIGHT);
 }
 
@@ -74,10 +75,7 @@ void Engine::update()
   }
 }
 
-static constexpr auto WHITE = tcod::ColorRGB{255, 255, 255};
-
-void Engine::render()
-{
+void Engine::render() const {
   g_console.clear();
   // draw the map
   map->render();
