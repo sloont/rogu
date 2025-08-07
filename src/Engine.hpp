@@ -6,9 +6,17 @@ class Actor;
 class Map;
 
 class Engine {
-  bool computeFov;
+  bool computeFov = false;
 
 public:
+  enum GameStatus {
+    STARTUP,
+    IDLE,
+    NEW_TURN,
+    VICTORY,
+    DEFEAT
+  } game_status;
+
   std::vector<Actor *> actors;
   Actor *player;
   Map *map;

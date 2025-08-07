@@ -21,8 +21,11 @@ public:
   ~Map();
 
   [[nodiscard]] bool isWall(int x, int y) const;
-  bool isInFov(int x, int y) const;
-  bool isExplored(int x, int y) const;
+  [[nodiscard]] bool canWalk(int x, int y) const;
+  [[nodiscard]] bool isInFov(int x, int y) const;
+  [[nodiscard]] bool isExplored(int x, int y) const;
+
+  static void addMonster(int x, int y);
   void computeFov() const;
   void render() const;
 

@@ -15,11 +15,11 @@ static constexpr int HEIGHT = 40;
 static constexpr auto WHITE = tcod::ColorRGB{255, 255, 255};
 
 Engine::Engine()
-  : computeFov(true),
+  : game_status(STARTUP),
   fovRadius(10)
 {
   running = true;
-  player = new Actor(40, 25, '@', TCOD_ColorRGB{255, 255, 255});
+  player = new Actor(40, 25, '@', "Player", TCOD_ColorRGB{255, 255, 255});
   actors.emplace_back(player);
 
   map = new Map(WIDTH, HEIGHT);
@@ -34,61 +34,60 @@ Engine::~Engine()
 
 void Engine::update()
 {
-  // todo
-  // need to duplicate this check for now because we stray from the
-  // original guide's engine loop structure. if not here, map is dark
-  // until some kind of SDL_Event is processed
-  if (computeFov) {
+  if (game_status == STARTUP)
     map->computeFov();
-    computeFov = false;
-  }
+
+  game_status = IDLE;
+
   // deprecated
   // TCODSystem::checkForEvent(TCOD_EVENT_KEY_PRESS, &key, nullptr);
 
   SDL_Event event;
 
   while (SDL_PollEvent(&event)) {
+    int dx = 0;
+    int dy = 0;
     switch (event.type) {
 
       case SDL_EVENT_QUIT:
         running = false;
+
         break;
 
       case SDL_EVENT_KEY_DOWN:
         switch (event.key.key) {
           case SDLK_UP:
-            if (!map->isWall(player->x, player->y - 1)) {
-              player->y--;
-              computeFov = true;
-            }
+            dy = -1;
             break;
+
           case SDLK_DOWN:
-            if (!map->isWall(player->x, player->y + 1)) {
-              player->y++;
-              computeFov = true;
-            }
+
+            dy = 1;
             break;
+
           case SDLK_LEFT:
-            if (!map->isWall(player->x - 1, player->y)) {
-              player->x--;
-              computeFov = true;
-            }
+            dx = -1;
             break;
+
           case SDLK_RIGHT:
-            if (!map->isWall(player->x + 1, player->y)) {
-              player->x++;
-              computeFov = true;
-            }
+            dx = 1;
             break;
 
           default:
             break;
         }
 
-        if (computeFov) {
-          map->computeFov();
-          computeFov = false;
+        if (dx != 0 || dy != 0) {
+          game_status = NEW_TURN;
+          if (player->moveOrAttack(player->x + dx, player->y + dy))
+            map->computeFov();
         }
+
+        if (game_status == NEW_TURN)
+          for (auto iterator = actors.begin(); iterator != actors.end(); ++iterator) {
+            if (Actor *actor = *iterator; actor != player)
+              actor->update();
+          }
 
         break;
 

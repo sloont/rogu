@@ -6,7 +6,11 @@
 static constexpr int ROOM_MAX_SIZE = 12;
 static constexpr int ROOM_MIN_SIZE = 6;
 
+static constexpr int MAX_ROOM_MONSTERS = 3;
+
 constexpr auto YELLOW = TCOD_ColorRGB{255, 255, 0};
+constexpr auto DESATURATED_GREEN = TCOD_ColorRGB{63, 127, 63};
+constexpr auto DARKER_GREEN = TCOD_ColorRGB{0, 127, 0};
 
 extern tcod::Console g_console;
 
@@ -89,6 +93,21 @@ bool Map::isWall(const int x, const int y) const
    return !map->isWalkable(x, y);
 }
 
+bool Map::canWalk(const int x, const int y) const
+{
+   if (isWall(x, y))
+      return false;
+
+   return !std::all_of(
+      engine.actors.begin(),
+      engine.actors.end(),
+      [x, y](const Actor *actor) {
+         return actor->x == x && actor->y == y;
+      }
+   );
+}
+
+
 bool Map::isInFov(const int x, const int y) const
 {
    if (map->isInFov(x, y)) {
@@ -103,6 +122,27 @@ bool Map::isExplored(const int x, const int y) const
 {
    return tiles[ x + y * width ].explored;
 }
+
+void Map::addMonster(const int x, const int y)
+{
+   TCODRandom *rng = TCODRandom::getInstance();
+
+   if (rng->getInt(0, 100) < 80)
+      //create an orc
+         engine.actors.emplace_back(
+            new Actor(
+               x, y, 'o', "orc", DESATURATED_GREEN
+            )
+         );
+   else
+      // create a troll
+      engine.actors.emplace_back(
+         new Actor(
+            x, y, 'T', "troll", DARKER_GREEN
+         )
+      );
+}
+
 
 void Map::computeFov() const {
    map->computeFov(
@@ -139,18 +179,18 @@ void Map::createRoom(
       engine.player->y = (y1 + y2) / 2;
    }
    else {
-      if (
-         TCODRandom *rng = TCODRandom::getInstance();
-         rng->getInt(0, 3) == 0
-      )
-         engine.actors.emplace_back(
-            new Actor(
-               (x1 + x2) / 2,
-               (y1 + y2) / 2,
-               '@',
-               YELLOW
-            )
-         );
+      TCODRandom *rng = TCODRandom::getInstance();
+      int n_monsters = rng->getInt(0, MAX_ROOM_MONSTERS);
+
+      while (n_monsters > 0) {
+         int x = rng->getInt(x1, x2);
+         int y = rng->getInt(y1, y2);
+
+         if (canWalk(x, y))
+            addMonster(x, y);
+
+         n_monsters--;
+      }
    }
 }
 
