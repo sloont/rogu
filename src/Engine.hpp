@@ -1,6 +1,6 @@
 #ifndef ENGINE_HPP
 #define ENGINE_HPP
-#include "libtcod.hpp"
+#include "main.hpp"
 
 class Actor;
 class Map;
@@ -23,10 +23,14 @@ public:
 
   bool running;
   int fovRadius;
+  int screen_width;
+  int screen_height;
+  uint32_t last_key = 0;
 
-  Engine();
+  Engine(int screen_width, int screen_height);
   ~Engine();
 
+  void sendToBack(Actor *actor);
   void update();
   void render() const;
 };

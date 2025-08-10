@@ -1,18 +1,22 @@
 #ifndef ACTOR_HPP
 #define ACTOR_HPP
-#include <libtcod/color.hpp>
+#include "main.hpp"
 
 static constexpr int MAX_NAME_LENGTH = 15;
 class Actor {
 public:
-  int x, y; // positions on map
+  int x;
+  int y; // positions on map
   int ch; // ascii char code
   TCOD_ColorRGB color;
   char name[MAX_NAME_LENGTH]{}; // the actor's name
+  bool blocks; // can we walk on this actor
 
+  Attacker *attacker; // something that deals damage
+  Destructible *destructible; // something that can be damaged
+  Ai *ai; // something self-updating
   Actor(int x, int y, int ch, const char *name, const TCOD_ColorRGB &color);
 
-  bool moveOrAttack(int x, int y);
   void update();
   void render() const;
 };

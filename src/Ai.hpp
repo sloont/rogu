@@ -1,0 +1,32 @@
+#ifndef AI_HPP
+#define AI_HPP
+
+#include "main.hpp"
+
+class Ai
+{
+public:
+	virtual void update(Actor *owner) = 0;
+	virtual ~Ai() = default;
+};
+
+class PlayerAi final : public Ai
+{
+public:
+	void update(Actor *owner) override;
+
+protected:
+	static bool moveOrAttack(Actor *owner, int target_x, int target_y);
+};
+
+class MonsterAi final : public Ai
+{
+public:
+	void update(Actor *owner) override;
+
+protected:
+	int move_count = 0;
+	static void moveOrAttack(Actor *owner, int target_x, int target_y);
+};
+
+#endif //AI_HPP

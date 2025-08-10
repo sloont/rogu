@@ -1,9 +1,7 @@
 // #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
 #include <filesystem>
-
-#include "libtcod.hpp"
-#include "Engine.hpp"
+#include "main.hpp"
 
 /// Return the data directory.
 auto get_data_dir() -> std::filesystem::path {
@@ -21,7 +19,7 @@ auto get_data_dir() -> std::filesystem::path {
 tcod::Console g_console;  // The global console object.
 tcod::Context g_context;  // The global libtcod context.
 
-Engine engine;
+Engine engine{80, 50};
 
 int main(int argc, char **argv)
 {

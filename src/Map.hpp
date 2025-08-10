@@ -1,5 +1,6 @@
 #ifndef MAP_HPP
 #define MAP_HPP
+#include "main.hpp"
 
 struct Tile {
   bool canWalk; // can we walk through this tile?

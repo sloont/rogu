@@ -1,7 +1,4 @@
-#include "libtcod.hpp"
-#include "Map.hpp"
-#include "Actor.hpp"
-#include "Engine.hpp"
+#include "main.hpp"
 
 static constexpr int ROOM_MAX_SIZE = 12;
 static constexpr int ROOM_MIN_SIZE = 6;
@@ -102,7 +99,7 @@ bool Map::canWalk(const int x, const int y) const
       engine.actors.begin(),
       engine.actors.end(),
       [x, y](const Actor *actor) {
-         return actor->x == x && actor->y == y;
+         return actor->blocks && actor->x == x && actor->y == y;
       }
    );
 }
@@ -125,22 +122,33 @@ bool Map::isExplored(const int x, const int y) const
 
 void Map::addMonster(const int x, const int y)
 {
-   TCODRandom *rng = TCODRandom::getInstance();
+   if (
+      TCODRandom *rng = TCODRandom::getInstance();
+      rng->getInt(0, 100) < 80
+   ) {
+		//create an orc
+		auto orc = new Actor(
+			  x, y, 'o', "orc", DESATURATED_GREEN
+		);
 
-   if (rng->getInt(0, 100) < 80)
-      //create an orc
-         engine.actors.emplace_back(
-            new Actor(
-               x, y, 'o', "orc", DESATURATED_GREEN
-            )
-         );
-   else
-      // create a troll
-      engine.actors.emplace_back(
-         new Actor(
-            x, y, 'T', "troll", DARKER_GREEN
-         )
-      );
+   		orc->destructible = new MonsterDestructible(10, 0, "dead orc");
+   		orc->attacker = new Attacker(3);
+   		orc->ai = new MonsterAi();
+		engine.actors.emplace_back(orc);
+
+   }
+   else {
+		// create a troll
+   		auto troll = new Actor(
+		   x, y, 'T', "troll", DARKER_GREEN
+		);
+
+   		troll->destructible = new MonsterDestructible(16, 1, "troll carcass");
+   		troll->attacker = new Attacker(4);
+   		troll->ai = new MonsterAi();
+   		engine.actors.emplace_back(troll);
+	}
+
 }
 
 

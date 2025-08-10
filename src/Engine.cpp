@@ -1,10 +1,5 @@
-#include "Engine.hpp"
-
 #include <SDL3/SDL_events.h>
-
-#include "Actor.hpp"
-#include "Map.hpp"
-#include "libtcod.hpp"
+#include "main.hpp"
 
 extern tcod::Console g_console;
 extern tcod::Context g_context;
@@ -14,12 +9,20 @@ static constexpr int HEIGHT = 40;
 
 static constexpr auto WHITE = tcod::ColorRGB{255, 255, 255};
 
-Engine::Engine()
-  : game_status(STARTUP),
-  fovRadius(10)
+Engine::Engine(const int screen_width, const int screen_height)
+    : game_status(STARTUP),
+    fovRadius(10),
+    screen_width(screen_width),
+    screen_height(screen_height)
+
 {
   running = true;
-  player = new Actor(40, 25, '@', "Player", TCOD_ColorRGB{255, 255, 255});
+
+  player = new Actor(40, 25, '@', "player", TCOD_ColorRGB{255, 255, 255});
+  player->destructible = new PlayerDestructible(30, 2, "your cadaver");
+  player->attacker = new Attacker(5);
+  player->ai = new PlayerAi();
+
   actors.emplace_back(player);
 
   map = new Map(WIDTH, HEIGHT);
@@ -32,6 +35,20 @@ Engine::~Engine()
   delete map;
 }
 
+void Engine::sendToBack(Actor *actor)
+{
+	// todo
+	// left condition here for future error handling.
+	// something can definitely go wrong here
+  if (
+  		const auto owner = std::find(actors.begin(), actors.end(), actor);
+		owner != actors.end()
+	)
+  		actors.erase(owner);
+		actors.insert(actors.begin(), actor);
+}
+
+
 void Engine::update()
 {
   if (game_status == STARTUP)
@@ -39,14 +56,10 @@ void Engine::update()
 
   game_status = IDLE;
 
-  // deprecated
-  // TCODSystem::checkForEvent(TCOD_EVENT_KEY_PRESS, &key, nullptr);
-
   SDL_Event event;
 
   while (SDL_PollEvent(&event)) {
-    int dx = 0;
-    int dy = 0;
+
     switch (event.type) {
 
       case SDL_EVENT_QUIT:
@@ -55,37 +68,12 @@ void Engine::update()
         break;
 
       case SDL_EVENT_KEY_DOWN:
-        switch (event.key.key) {
-          case SDLK_UP:
-            dy = -1;
-            break;
-
-          case SDLK_DOWN:
-
-            dy = 1;
-            break;
-
-          case SDLK_LEFT:
-            dx = -1;
-            break;
-
-          case SDLK_RIGHT:
-            dx = 1;
-            break;
-
-          default:
-            break;
-        }
-
-        if (dx != 0 || dy != 0) {
-          game_status = NEW_TURN;
-          if (player->moveOrAttack(player->x + dx, player->y + dy))
-            map->computeFov();
-        }
+        last_key = event.key.key;
+        player->update();
 
         if (game_status == NEW_TURN)
-          for (auto iterator = actors.begin(); iterator != actors.end(); ++iterator) {
-            if (Actor *actor = *iterator; actor != player)
+          for (const auto actor: actors) {
+            if (actor != player)
               actor->update();
           }
 
@@ -102,11 +90,18 @@ void Engine::render() const {
   // draw the map
   map->render();
 
-  tcod::print(g_console, {0, 0}, "Hello World", WHITE, std::nullopt);
+  // todo
+  // have another look at this after gui
+  // make sure everything is safe
+  char hp_print[64];
+  sprintf_s(hp_print, "hp : %d/%d", static_cast<int>(player->destructible->hp), static_cast<int>(player->destructible->max_hp));
+  tcod::print(g_console, {0, 0}, hp_print, WHITE, std::nullopt);
 
   // have to include this lovely piece from the guide
   // for (Actor **iterator=actors.begin(); iterator != actors.end(); iterator++)
   //   (*iterator)->render();
+
+  player->render();
 
   // draw the actors
   for (const auto actor: actors) {
