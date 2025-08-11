@@ -59,14 +59,12 @@ void Gui::render() const {
 			};
 		};
 
-		// todo
-		// this also doesn't work. (see comment above print)
 		tcod::draw_rect(
 			*console,
 			{MSG_X, y, console->get_width() - MSG_X, 1},
 			'-',
-			CYAN,
-			CYAN
+			BLACK,
+			BLACK
 		);
 		// todo
 		// why does print_rect not write the background color here?
