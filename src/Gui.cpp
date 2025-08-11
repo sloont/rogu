@@ -65,7 +65,7 @@ void Gui::render() const {
 			*console,
 			{MSG_X, y, console->get_width() - MSG_X, 1},
 			'-',
-			std::nullopt,
+			CYAN,
 			CYAN
 		);
 		// todo
