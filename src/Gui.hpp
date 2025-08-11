@@ -5,6 +5,8 @@
 class Gui
 {
 public:
+	bool mouseActive = false;
+
 	Gui();
 	~Gui();
 
@@ -30,6 +32,8 @@ protected:
 	) const;
 
 	void renderMouseLook() const;
+
+	void renderMouseCellCursor() const;
 };
 
 #endif //GUI_HPP

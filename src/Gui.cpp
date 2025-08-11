@@ -81,6 +81,7 @@ void Gui::render() const {
 
 	// render mouse look before blit
 	renderMouseLook();
+	renderMouseCellCursor();
 
 	// blit the GUI console on the root console
 	tcod::blit(
@@ -166,6 +167,24 @@ void Gui::renderMouseLook() const
 		// display the list of actors under the mouse cursor
 		tcod::print(*console, {1, 0}, buf, LIGHT_GREY, std::nullopt);
 	}
+}
+
+void Gui::renderMouseCellCursor() const {
+	// need the context for calling from engine
+	// todo
+	// find a way to change the glyph color without changing the glyph
+	// e.g. cyan highlight means orange glyph not old fg color
+	if (this->mouseActive) {
+		tcod::draw_rect(
+			g_console,
+			{engine.mouse.c_x, engine.mouse.c_y, 1, 1},
+			0,
+			std::nullopt,
+			CYAN,
+			TCOD_BKGND_ADDALPHA(0.2)
+		);
+	}
+
 }
 
 Gui::Message::Message(const char *text, const TCOD_ColorRGB &color)

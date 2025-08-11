@@ -50,6 +50,8 @@ void Engine::sendToBack(Actor *actor)
 
 void Engine::update()
 {
+	SDL_HideCursor();
+
 	if (game_status == STARTUP)
 		map->computeFov();
 
@@ -63,6 +65,16 @@ void Engine::update()
 
 			case SDL_EVENT_QUIT:
 				running = false;
+
+			break;
+
+			case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+				gui->mouseActive = false;
+
+			break;
+
+			case SDL_EVENT_WINDOW_MOUSE_ENTER:
+				gui->mouseActive = true;
 
 			break;
 
