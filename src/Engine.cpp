@@ -66,6 +66,17 @@ void Engine::update()
 
 			break;
 
+			case SDL_EVENT_MOUSE_MOTION:
+				auto event_xy = g_context.pixel_to_tile_coordinates(
+					std::array<double, 2>{event.motion.x, event.motion.y}
+				);
+				mouse = {
+					static_cast<int>(event_xy[0]),
+					static_cast<int>(event_xy[1])
+				};
+
+			break;
+
 			case SDL_EVENT_KEY_DOWN:
 				last_key = event.key.key;
 				player->update();

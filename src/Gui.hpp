@@ -28,6 +28,8 @@ protected:
 		float value, float max_value,
 		const TCOD_ColorRGB &bar_color, const TCOD_ColorRGB &back_color
 	) const;
+
+	void renderMouseLook() const;
 };
 
 #endif //GUI_HPP

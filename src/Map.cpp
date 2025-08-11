@@ -105,6 +105,9 @@ bool Map::canWalk(const int x, const int y) const
 
 bool Map::isInFov(const int x, const int y) const
 {
+	if (x < 0 || x >= width || y < 0 || y >= height)
+		return false;
+
    if (map->isInFov(x, y)) {
       tiles[x + y * width ].explored = true;
       return true;

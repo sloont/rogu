@@ -17,6 +17,12 @@ public:
 		DEFEAT
 	} game_status;
 
+	struct Mouse {
+		// cell coordinates
+		int c_x;
+		int c_y;
+	} mouse{};
+
 	std::vector<Actor *> actors;
 	Actor *player;
 	Map *map;

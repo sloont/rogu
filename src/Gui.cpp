@@ -31,9 +31,10 @@ void Gui::render() const {
 	// clear the GUI console
 	tcod::draw_rect(
 		*console,
-		{0, 0, console->get_width(), console->get_height()},
-		0,
-		std::nullopt, BLACK
+		{0, console->get_height() - PANEL_HEIGHT, console->get_width(), PANEL_HEIGHT},
+		'-',
+		BLACK,
+		BLACK
 	);
 
 	// draw the health bar
@@ -59,13 +60,6 @@ void Gui::render() const {
 			};
 		};
 
-		tcod::draw_rect(
-			*console,
-			{MSG_X, y, console->get_width() - MSG_X, 1},
-			'-',
-			BLACK,
-			BLACK
-		);
 		// todo
 		// why does print_rect not write the background color here?
 		//
@@ -76,7 +70,7 @@ void Gui::render() const {
 			{MSG_X, y},
 			msg->text,
 			darken(msg->color),
-			BLACK
+			std::nullopt
 		);
 
 		y++;
@@ -84,6 +78,9 @@ void Gui::render() const {
 		if (color_coef < 1.0f)
 			color_coef += 0.3f;
 	}
+
+	// render mouse look before blit
+	renderMouseLook();
 
 	// blit the GUI console on the root console
 	tcod::blit(
@@ -110,8 +107,8 @@ void Gui::renderBar(
 	tcod::draw_rect(
 		*console,
 		{x, y, width, 1},
-		0,
-		std::nullopt, back_color,
+		'-',
+		back_color, back_color,
 		TCOD_BKGND_SET
 	);
 
@@ -123,8 +120,8 @@ void Gui::renderBar(
 		tcod::draw_rect(
 			*console,
 			{x, y, bar_width, 1},
-			0,
-			std::nullopt, bar_color,
+			'-',
+			bar_color, bar_color,
 			TCOD_BKGND_SET
 		);
 	}
@@ -144,6 +141,31 @@ void Gui::renderBar(
 		// using this flag breaks
 		// TCOD_CENTER
 	);
+}
+
+void Gui::renderMouseLook() const
+{
+	if (!engine.map->isInFov(engine.mouse.c_x, engine.mouse.c_y))
+		// if mouse is out of fov, nothing to render
+		return;
+
+	char buf[128] = ""; // char buf[128] = {'\0'} or // char buf[128]; buf[0] = 0;
+	bool first = true;
+
+	for (const auto actor: engine.actors) {
+		if (actor->x == engine.mouse.c_x && actor->y == engine.mouse.c_y) {
+			if (!first)
+				strcat_s(buf, ", ");
+			else
+				first = false;
+
+			strcat_s(buf, actor->name);
+		}
+
+
+		// display the list of actors under the mouse cursor
+		tcod::print(*console, {1, 0}, buf, LIGHT_GREY, std::nullopt);
+	}
 }
 
 Gui::Message::Message(const char *text, const TCOD_ColorRGB &color)
