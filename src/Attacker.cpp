@@ -9,25 +9,31 @@ Attacker::Attacker(const float power)
 void Attacker::attack(Actor *owner, Actor *target) const {
 	if (target->destructible && !target->destructible->isDead()) {
 		if (power - target->destructible->defense > 0) {
-			printf(
-				"%s attacks %s for %g hit points.\n",
+			engine.gui->message(
+				LIGHT_GREY,
+				"%s attacks %s for %g hit points.",
 				owner->name,
 				target->name,
 				power - target->destructible->defense
 			);
-			target->destructible->takeDamage(target, power - target->destructible->defense);
+			// it looks like we are taking defense away from attack power twice
+			// explains why it feels like my hp is not going down
+			// target->destructible->takeDamage(target, power - target->destructible->defense);
+			target->destructible->takeDamage(target, power);
 		}
 		else {
-			printf(
-				"%s attacks %s but it has no effect.\n",
+			engine.gui->message(
+				LIGHT_GREY,
+				"%s attacks %s but it has no effect.",
 				owner->name,
 				target->name
 			);
 		}
 	}
 	else {
-		printf(
-			"%s attacks %s in vain.\n",
+		engine.gui->message(
+			LIGHT_GREY,
+			"%s attacks %s in vain.",
 			owner->name,
 			target->name
 		);

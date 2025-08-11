@@ -53,13 +53,13 @@ void MonsterDestructible::die(Actor *owner)
 {
 	// transform it into a corpse
 	// it doesn't block, can't be attacked, and doesn't move
-	printf("%s is dead\n", owner->name);
+	engine.gui->message(LIGHT_GREY, "%s is dead", owner->name);
 	Destructible::die(owner);
 }
 
 void PlayerDestructible::die(Actor *owner)
 {
-	printf("You died.\n");
+	engine.gui->message(RED, "You died.");
 	Destructible::die(owner);
 	engine.game_status = Engine::DEFEAT;
 }

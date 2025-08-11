@@ -63,7 +63,7 @@ bool PlayerAi::moveOrAttack(Actor *owner, const int target_x, const int target_y
 			actor->x == target_x &&
 			actor->y == target_y
 		)
-			printf("There's a %s here\n", actor->name);
+			engine.gui->message(LIGHT_GREY, "There's a %s here", actor->name);
 	}
 
 	owner->x = target_x;

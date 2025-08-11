@@ -9,6 +9,13 @@ class Actor;
 #include "Ai.hpp"
 #include "Actor.hpp"
 #include "Map.hpp"
+#include "Gui.hpp"
 #include "Engine.hpp"
+
+extern tcod::Console g_console;
+extern tcod::Context g_context;
+
+static constexpr auto LIGHT_GREY = TCOD_ColorRGB{159, 159, 159};
+static constexpr auto RED = TCOD_ColorRGB{255, 0, 0};
 
 #endif //MAIN_HPP

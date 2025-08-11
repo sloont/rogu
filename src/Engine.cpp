@@ -1,38 +1,37 @@
 #include <SDL3/SDL_events.h>
 #include "main.hpp"
 
-extern tcod::Console g_console;
-extern tcod::Context g_context;
-
 static constexpr int WIDTH = 80;
-static constexpr int HEIGHT = 40;
-
-static constexpr auto WHITE = tcod::ColorRGB{255, 255, 255};
+static constexpr int HEIGHT = 43;
 
 Engine::Engine(const int screen_width, const int screen_height)
-    : game_status(STARTUP),
-    fovRadius(10),
-    screen_width(screen_width),
-    screen_height(screen_height)
-
+	: game_status(STARTUP),
+	  fovRadius(10),
+	  screen_width(screen_width),
+	  screen_height(screen_height)
 {
-  running = true;
+	running = true;
 
-  player = new Actor(40, 25, '@', "player", TCOD_ColorRGB{255, 255, 255});
-  player->destructible = new PlayerDestructible(30, 2, "your cadaver");
-  player->attacker = new Attacker(5);
-  player->ai = new PlayerAi();
+	player = new Actor(40, 25, '@', "player", TCOD_ColorRGB{255, 255, 255});
+	player->destructible = new PlayerDestructible(30, 2, "your cadaver");
+	player->attacker = new Attacker(5);
+	player->ai = new PlayerAi();
 
-  actors.emplace_back(player);
+	actors.emplace_back(player);
 
-  map = new Map(WIDTH, HEIGHT);
+	map = new Map(WIDTH, HEIGHT);
+	gui = new Gui();
+
+	gui->message(RED, "Welcome stranger!\n Prepare to perish in the Tombs of the Ancient Kings.");
 }
 
 Engine::~Engine()
 {
-  for (const auto *actor: actors)
-    delete actor;
-  delete map;
+	for (const auto *actor: actors)
+		delete actor;
+
+	delete map;
+	delete gui;
 }
 
 void Engine::sendToBack(Actor *actor)
@@ -51,65 +50,61 @@ void Engine::sendToBack(Actor *actor)
 
 void Engine::update()
 {
-  if (game_status == STARTUP)
-    map->computeFov();
+	if (game_status == STARTUP)
+		map->computeFov();
 
-  game_status = IDLE;
+	game_status = IDLE;
 
-  SDL_Event event;
+	SDL_Event event;
 
-  while (SDL_PollEvent(&event)) {
+	while (SDL_PollEvent(&event)) {
 
-    switch (event.type) {
+		switch (event.type) {
 
-      case SDL_EVENT_QUIT:
-        running = false;
+			case SDL_EVENT_QUIT:
+				running = false;
 
-        break;
+			break;
 
-      case SDL_EVENT_KEY_DOWN:
-        last_key = event.key.key;
-        player->update();
+			case SDL_EVENT_KEY_DOWN:
+				last_key = event.key.key;
+				player->update();
 
-        if (game_status == NEW_TURN)
-          for (const auto actor: actors) {
-            if (actor != player)
-              actor->update();
-          }
+			// not always false despite certain editors' concerns
+			if (game_status == NEW_TURN)
+				for (const auto actor: actors) {
+					if (actor != player)
+						actor->update();
+			}
 
-        break;
+			break;
 
-      default:
-        break;
-    }
-  }
+			default:
+			break;
+		}
+	}
 }
 
 void Engine::render() const {
-  g_console.clear();
-  // draw the map
-  map->render();
+	g_console.clear();
+	// draw the map
+	map->render();
 
-  // todo
-  // have another look at this after gui
-  // make sure everything is safe
-  char hp_print[64];
-  sprintf_s(hp_print, "hp : %d/%d", static_cast<int>(player->destructible->hp), static_cast<int>(player->destructible->max_hp));
-  tcod::print(g_console, {0, 0}, hp_print, WHITE, std::nullopt);
+	// have to include this lovely piece from the guide
+	// for (Actor **iterator=actors.begin(); iterator != actors.end(); iterator++)
+	//   (*iterator)->render();
 
-  // have to include this lovely piece from the guide
-  // for (Actor **iterator=actors.begin(); iterator != actors.end(); iterator++)
-  //   (*iterator)->render();
+	player->render();
+	// show the player's stats
+	gui->render();
 
-  player->render();
+	// draw the actors
+	for (const auto actor: actors) {
+		if (map->isInFov(actor->x, actor->y))
+			actor->render();
+	}
 
-  // draw the actors
-  for (const auto actor: actors) {
-    if (map->isInFov(actor->x, actor->y))
-      actor->render();
-  }
-
-  g_context.present(g_console);
+	g_context.present(g_console);
 }
 
 

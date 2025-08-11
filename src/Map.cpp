@@ -9,8 +9,6 @@ constexpr auto YELLOW = TCOD_ColorRGB{255, 255, 0};
 constexpr auto DESATURATED_GREEN = TCOD_ColorRGB{63, 127, 63};
 constexpr auto DARKER_GREEN = TCOD_ColorRGB{0, 127, 0};
 
-extern tcod::Console g_console;
-
 class BspListener final : public ITCODBspCallback
 {
    Map &map; // a map to dig
