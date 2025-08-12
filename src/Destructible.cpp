@@ -28,6 +28,19 @@ float Destructible::takeDamage(Actor *owner, float damage)
 	return damage;
 }
 
+float Destructible::heal(float amount)
+{
+	hp += amount;
+
+	if (hp > max_hp) {
+		amount -= hp - max_hp;
+		hp = max_hp;
+	}
+
+	return amount;
+}
+
+
 void Destructible::die(Actor *owner)
 {
 	// transform the actor into a corpse

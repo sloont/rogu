@@ -13,10 +13,13 @@ public:
 class PlayerAi final : public Ai
 {
 public:
+	static void handleActionKey(Actor *owner, uint32_t sdl_key);
 	void update(Actor *owner) override;
 
 protected:
 	static bool moveOrAttack(Actor *owner, int target_x, int target_y);
+
+	static Actor *chooseFromInventory(const Actor *owner);
 };
 
 class MonsterAi final : public Ai

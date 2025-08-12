@@ -17,6 +17,7 @@ public:
 	}
 
 	float takeDamage(Actor *owner, float damage);
+	float heal(float amount);
 	virtual void die(Actor *owner);
 };
 

@@ -3,41 +3,42 @@
 #include "main.hpp"
 
 struct Tile {
-  bool canWalk; // can we walk through this tile?
-  bool explored; // has the player already seen this tile?
+	bool canWalk; // can we walk through this tile?
+	bool explored; // has the player already seen this tile?
 
-  Tile()
-    : canWalk(false),
-    explored(false)
-  {
-  }
+	Tile()
+	: canWalk(false),
+	  explored(false)
+	{
+	}
 };
 
 class Map {
 public:
-  const int width;
-  const int height;
+	const int width;
+	const int height;
 
-  Map(int width, int height);
-  ~Map();
+	Map(int width, int height);
+	~Map();
 
-  [[nodiscard]] bool isWall(int x, int y) const;
-  [[nodiscard]] bool canWalk(int x, int y) const;
-  [[nodiscard]] bool isInFov(int x, int y) const;
-  [[nodiscard]] bool isExplored(int x, int y) const;
+	[[nodiscard]] bool isWall(int x, int y) const;
+	[[nodiscard]] bool canWalk(int x, int y) const;
+	[[nodiscard]] bool isInFov(int x, int y) const;
+	[[nodiscard]] bool isExplored(int x, int y) const;
 
-  static void addMonster(int x, int y);
-  void computeFov() const;
-  void render() const;
+	static void addMonster(int x, int y);
+	static void addItem(int x, int y);
+	void computeFov() const;
+	void render() const;
 
 protected:
-  Tile *tiles;
-  TCODMap *map;
-  friend class BspListener;
+	Tile *tiles;
+	TCODMap *map;
+	friend class BspListener;
 
-  void dig(int x1, int y1, int x2, int y2) const;
-  void createRoom(bool first, int x1, int y1, int x2, int y2) const;
-  void setWall(int x, int y) const;
+	void dig(int x1, int y1, int x2, int y2) const;
+	void createRoom(bool first, int x1, int y1, int x2, int y2) const;
+	void setWall(int x, int y) const;
 };
 
 #endif //MAP_HPP

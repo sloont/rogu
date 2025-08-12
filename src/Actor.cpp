@@ -10,10 +10,22 @@ Actor::Actor(const int x, const int y, const int ch, const char *name, const TCO
 	 blocks(true),
 	 attacker(nullptr),
 	 destructible(nullptr),
-	 ai(nullptr)
+	 ai(nullptr),
+	 pickable(nullptr),
+	 container(nullptr)
 {
 	strcpy_s(this->name, name);
 }
+
+Actor::~Actor()
+{
+	if (attacker) delete attacker;
+	if (destructible) delete destructible;
+	if (ai) delete ai;
+	if (pickable) delete pickable;
+	if (container) delete container;
+}
+
 
 void Actor::update()
 {

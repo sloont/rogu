@@ -27,6 +27,7 @@ void PlayerAi::update(Actor *owner)
 			break;
 
 		default:
+			handleActionKey(owner, engine.last_key);
 			break;
 	}
 
@@ -55,11 +56,14 @@ bool PlayerAi::moveOrAttack(Actor *owner, const int target_x, const int target_y
 			return false;
 		}
 	}
-	// look for corpses
+	// look for corpses or items
 	for (const auto actor: engine.actors) {
+		const bool corpse_or_item =
+			(actor->destructible && actor->destructible->isDead()) ||
+			 actor->pickable;
+
 		if (
-			actor->destructible &&
-			actor->destructible->isDead() &&
+			corpse_or_item &&
 			actor->x == target_x &&
 			actor->y == target_y
 		)
@@ -70,6 +74,153 @@ bool PlayerAi::moveOrAttack(Actor *owner, const int target_x, const int target_y
 	owner->y = target_y;
 	return true;
 }
+
+void PlayerAi::handleActionKey(Actor *owner, const uint32_t sdl_key)
+{
+	switch (sdl_key) {
+		case SDLK_G: {
+			// pickup item
+			bool found = false;
+
+			for (const auto actor: engine.actors) {
+				if (
+					actor->pickable &&
+					actor->x == owner->x &&
+					actor->y == owner->y
+				) {
+					if (actor->pickable->pick(actor, owner)) {
+						found = true;
+						engine.gui->message(
+							LIGHT_GREY,
+							"You pick up the %s", actor->name
+						);
+
+						break;
+					}
+
+					if (!found) {
+						found = true;
+						engine.gui->message(
+							RED,
+							"Your inventory is full."
+						);
+					}
+				}
+			}
+
+			if (!found) {
+				engine.gui->message(
+					LIGHT_GREY,
+					"There's nothing here that you can pick up."
+				);
+
+				engine.game_status = Engine::NEW_TURN;
+			}
+
+		}
+		break;
+
+		case SDLK_I: {
+			// display inventory
+
+			if (auto actor = chooseFromInventory(owner)) {
+				actor->pickable->use(actor, owner);
+				engine.game_status = Engine::NEW_TURN;
+			}
+		}
+
+			break;
+
+		default:break;
+	}
+}
+
+Actor *PlayerAi::chooseFromInventory(const Actor *owner)
+{
+	static constexpr int INVENTORY_WIDTH = 50;
+	static constexpr int INVENTORY_HEIGHT = 28;
+
+	static tcod::Console inv_console(INVENTORY_WIDTH, INVENTORY_HEIGHT);
+
+	// display the inventory frame
+	static constexpr auto ASDF = TCOD_ColorRGB{200, 180, 50};
+	static constexpr auto BLACK = TCOD_ColorRGB{0, 0, 0};
+	static constexpr auto WHITE = TCOD_ColorRGB{255, 255, 255};
+
+	// print_frame is deprecated
+	tcod::print_frame(
+		inv_console,
+		{0, 0, INVENTORY_WIDTH, INVENTORY_HEIGHT},
+		"inventory",
+		&ASDF, &BLACK
+	);
+
+	// display the items with their keyboard shortcut
+	char shortcut = 'a';
+	int y = 1;
+	for (const auto actor: owner->container->inventory) {
+		char buf[64];
+		sprintf_s(buf, "(%c) %s", shortcut, actor->name);
+
+		tcod::print(
+			inv_console,
+			{2, y},
+			buf,
+			WHITE, BLACK
+		);
+
+		y++;
+		shortcut++;
+	}
+
+	// blit the inventory console on the root console
+	tcod::blit(
+		g_console, inv_console,
+		{0, 0},
+		{0, 0, INVENTORY_WIDTH, INVENTORY_HEIGHT}
+	);
+
+	// todo
+	// should write this result for error handling
+	SDL_FlushRenderer(g_context.get_sdl_renderer());
+	g_context.present(g_console);
+
+	SDL_Event event;
+	bool selecting = true;
+
+	while (selecting) {
+		SDL_WaitEvent(&event);
+
+		switch (event.type) {
+			case SDL_EVENT_QUIT:
+				selecting = false;
+				break;
+
+			case SDL_EVENT_KEY_DOWN:
+				selecting = false;
+				if (event.key.key == SDLK_ESCAPE) {
+					break;
+				}
+
+				if (event.key.key >= SDLK_A && event.key.key <= SDLK_Z) {
+					if (
+						const int index = event.key.key - SDLK_A;
+						index >= 0 && index < owner->container->inventory.size()
+					)
+						return owner->container->inventory.at(index);
+				}
+
+				return nullptr;
+
+			default:break;
+		}
+	}
+
+	return nullptr;
+
+
+}
+
 
 // how many turns the monster chases the player
 // after losing their sight

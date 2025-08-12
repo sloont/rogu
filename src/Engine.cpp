@@ -16,6 +16,7 @@ Engine::Engine(const int screen_width, const int screen_height)
 	player->destructible = new PlayerDestructible(30, 2, "your cadaver");
 	player->attacker = new Attacker(5);
 	player->ai = new PlayerAi();
+	player->container = new Container(26);
 
 	actors.emplace_back(player);
 
