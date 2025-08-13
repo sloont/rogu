@@ -9,6 +9,8 @@ void PlayerAi::update(Actor *owner)
 	int dx = 0;
 	int dy = 0;
 
+	// todo
+	// add other key configs (hjklbyun)
 	switch (engine.last_key) {
 		case SDLK_UP:
 			dy = -1;

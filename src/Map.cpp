@@ -5,10 +5,6 @@ static constexpr int ROOM_MIN_SIZE = 6;
 
 static constexpr int MAX_ROOM_MONSTERS = 3;
 
-constexpr auto YELLOW = TCOD_ColorRGB{255, 255, 0};
-constexpr auto DESATURATED_GREEN = TCOD_ColorRGB{63, 127, 63};
-constexpr auto DARKER_GREEN = TCOD_ColorRGB{0, 127, 0};
-
 class BspListener final : public ITCODBspCallback
 {
 	Map &map; // a map to dig
@@ -93,13 +89,16 @@ bool Map::canWalk(const int x, const int y) const
 	if (isWall(x, y))
 		return false;
 
-	return !std::all_of(
-		engine.actors.begin(),
-		engine.actors.end(),
-		[x, y](const Actor *actor) {
-			return actor->blocks && actor->x == x && actor->y == y;
-		}
-	);
+	for (const auto actor: engine.actors) {
+		if (
+			actor->blocks
+			&& actor->x == x
+			&& actor->y == y
+		)
+			return false;
+	}
+
+	return true;
 }
 
 
@@ -136,6 +135,7 @@ void Map::addMonster(const int x, const int y)
 		orc->destructible = new MonsterDestructible(10, 0, "dead orc");
 		orc->attacker = new Attacker(3);
 		orc->ai = new MonsterAi();
+		orc->blocks = true;
 		engine.actors.emplace_back(orc);
 
 	}
@@ -148,25 +148,56 @@ void Map::addMonster(const int x, const int y)
 		troll->destructible = new MonsterDestructible(16, 1, "troll carcass");
 		troll->attacker = new Attacker(4);
 		troll->ai = new MonsterAi();
+		troll->blocks = true;
 		engine.actors.emplace_back(troll);
 	}
 
 }
-static constexpr int MAX_ROOM_ITEMS = 2;
-static constexpr auto VIOLET = TCOD_ColorRGB{127, 0, 255};
+static constexpr int MAX_ROOM_ITEMS = 10;
 
 void Map::addItem(const int x, const int y)
 {
-	auto *health_potion = new Actor(
-		x, y,
-		'!', "health potion",
-		VIOLET
-	);
+	TCODRandom *rng = TCODRandom::getInstance();
 
-	health_potion->blocks = false;
-	health_potion->pickable = new Healer(4);
+	if (const int dice = rng->getInt(0, 100); dice < 70) {
+		// create a health potion
+		auto *health_potion = new Actor(
+			x, y,
+			'!', "health potion",
+			VIOLET
+		);
 
-	engine.actors.emplace_back(health_potion);
+		health_potion->blocks = false;
+		health_potion->pickable = new Healer(4);
+
+		engine.actors.emplace_back(health_potion);
+	}
+	else if (dice < 70 + 10) {
+		// create a scroll of lightning bolt
+		auto scroll = new Actor(
+			x, y,
+			'#', "scroll of lightning bolt",
+			LIGHT_YELLOW
+		);
+
+		scroll->blocks = false;
+		scroll->pickable = new LightningBolt(5, 20);
+
+		engine.actors.emplace_back(scroll);
+	}
+	else if (dice < 70 + 10 + 10) {
+		// create a scroll of fireball
+		auto scroll = new Actor(
+			x, y,
+			'#', "scroll of fireball",
+			LIGHT_YELLOW
+		);
+
+		scroll->blocks = false;
+		scroll->pickable = new Fireball(3, 12);
+
+		engine.actors.emplace_back(scroll);
+	}
 }
 
 void Map::computeFov() const {
@@ -241,8 +272,8 @@ void Map::render() const
 {
 	static constexpr TCOD_ColorRGB DARK_WALL{0, 0, 100};
 	static constexpr TCOD_ColorRGB DARK_GROUND{50, 50, 150};
-	static constexpr TCOD_ColorRGB LIGHT_WALL{130, 110, 50};
-	static constexpr TCOD_ColorRGB LIGHT_GROUND{200, 180, 50};
+	static constexpr TCOD_ColorRGB LIGHT_WALL{80, 70, 35};
+	static constexpr TCOD_ColorRGB LIGHT_GROUND{90, 75, 40};
 
 	for (int x = 0; x < width; x++) {
 		for (int y = 0; y < height; y++) {

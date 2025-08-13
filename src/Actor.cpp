@@ -26,6 +26,16 @@ Actor::~Actor()
 	if (container) delete container;
 }
 
+// todo
+// implement math.c/cpp with among others a sqrt table
+// we will be using this a lot
+float Actor::getDistance(const int cx, const int cy) const
+{
+	const int dx = x - cx;
+	const int dy = y - cy;
+	return sqrtf(dx * dx + dy * dy);
+}
+
 
 void Actor::update()
 {

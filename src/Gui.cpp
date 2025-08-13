@@ -15,14 +15,6 @@ Gui::~Gui()
 		delete msg;
 }
 
-static constexpr auto BLACK = TCOD_ColorRGB{0, 0, 0};
-static constexpr auto WHITE = TCOD_ColorRGB{255, 255, 255};
-
-static constexpr auto LIGHT_RED = TCOD_ColorRGB{255, 63, 63};
-static constexpr auto DARKER_RED = TCOD_ColorRGB{127, 0, 0};
-// used for testing
-static constexpr auto CYAN = TCOD_ColorRGB{0, 255, 255};
-
 static constexpr auto MSG_X = BAR_WIDTH + 2;
 static constexpr auto MSG_HEIGHT = PANEL_HEIGHT - 1;
 
@@ -52,7 +44,7 @@ void Gui::render() const {
 	float color_coef = 0.4f;
 
 	for (const auto msg: log) {
-		const auto darken = [color_coef](const TCOD_ColorRGB color) {
+		static const auto darken = [color_coef](const TCOD_ColorRGB color) {
 			return TCOD_ColorRGB{
 				static_cast<unsigned char>(round(color.r * color_coef)),
 				static_cast<unsigned char>(round(color.g * color_coef)),

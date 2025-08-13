@@ -38,8 +38,13 @@ public:
 	~Engine();
 
 	void sendToBack(Actor *actor);
+	Actor *getClosestMonster(int x, int y, float range) const;
+	bool pickATile(int *x, int *y, float max_range = 0.0f);
+
 	void update();
 	void render() const;
+
+	static void setMouseCellCoords(double x, double y);
 };
 
 extern Engine engine;

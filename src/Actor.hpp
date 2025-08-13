@@ -2,7 +2,7 @@
 #define ACTOR_HPP
 #include "main.hpp"
 
-static constexpr int MAX_NAME_LENGTH = 15;
+static constexpr int MAX_NAME_LENGTH = 64;
 class Actor {
 public:
 	int x;
@@ -20,6 +20,8 @@ public:
 
 	Actor(int x, int y, int ch, const char *name, const TCOD_ColorRGB &color);
 	~Actor();
+
+	float getDistance(int cx, int cy) const;
 
 	void update();
 	void render() const;
