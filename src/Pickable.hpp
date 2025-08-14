@@ -9,6 +9,7 @@ public:
 
 	static bool pick(Actor *owner, const Actor *wearer);
 	virtual bool use(Actor *owner, Actor *wearer);
+	static bool drop(Actor *owner, Actor *wearer);
 };
 
 class Healer final : public Pickable {
@@ -33,6 +34,16 @@ public:
 class Fireball final : public LightningBolt {
 public:
 	Fireball(float range, float damage);
+
+	bool use(Actor *owner, Actor *wearer) override;
+};
+
+class Confuser final : public Pickable {
+public:
+	int n_turns;
+	float range;
+
+	Confuser(int n_turns, float range);
 
 	bool use(Actor *owner, Actor *wearer) override;
 };

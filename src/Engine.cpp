@@ -1,4 +1,6 @@
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_timer.h>
+
 #include "main.hpp"
 
 static constexpr int WIDTH = 80;
@@ -73,36 +75,41 @@ Actor *Engine::getClosestMonster(const int x, const int y, const float range) co
 	return closest;
 }
 
-bool Engine::pickATile(int *x, int *y, float max_range)
+Actor *Engine::getActor(const int x, const int y) const
 {
+	for (const auto actor: actors)
+		if (
+			actor->x == x
+			&& actor->y == y
+			&& actor->destructible
+			&& actor->destructible->isDead()
+		)
+			return actor;
+
+	return nullptr;
+}
+
+// todo
+// give pickables public render methods?
+bool Engine::pickATile(int *x, int *y, const float max_range) const {
 	bool picking_tile = true;
+
 	SDL_Event event;
 	while (picking_tile) {
-		// highlight the possible range
-		for (int cx = 0; cx < map->width; cx++)
-			for (int cy = 0; cy < map->height; cy++) {
-				static const auto lighten = [](const TCOD_ColorRGBA color) {
-					return TCOD_ColorRGBA{
-						static_cast<unsigned char>(round(color.r * 1.2f)),
-						static_cast<unsigned char>(round(color.g * 1.2f)),
-						static_cast<unsigned char>(round(color.b * 1.2f))
-					};
-				};
-
-				if (
-					map->isInFov(cx, cy) &&
-					(max_range == 0 || player->getDistance(cx, cy) <= max_range)
-				) {
-					const auto bg_color = g_console.at(cx, cy).bg;
-
-					g_console.at(cx, cy).bg = lighten(bg_color);
-				}
-			}
-		render();
-
-		// todo
-		// not sure if we need full render calls here or if we can just flush/present
+		// do not call engine->render() as this calls context.present()
+		// there will be flickering
 		while (SDL_PollEvent(&event)) {
+			g_console.clear();
+			gui->render();
+			map->render();
+			player->render();
+			for (const auto actor: actors)
+				if (
+					actor != player
+					&& map->isInFov(actor->x, actor->y)
+				)
+					actor->render();
+
 			switch (event.type) {
 				case SDL_EVENT_QUIT: {
 					return false;
@@ -110,18 +117,31 @@ bool Engine::pickATile(int *x, int *y, float max_range)
 
 				case SDL_EVENT_MOUSE_MOTION: {
 					setMouseCellCoords(event.motion.x, event.motion.y);
-					// tcod::draw_rect(
-					// 	g_console,
-					// 	{mouse.c_x, mouse.c_y, 1, 1},
-					// 	0,
-					// 	std::nullopt,
-					// 	WHITE,
-					// 	TCOD_BKGND_ADDALPHA(0.8)
-					// );
-					// todo
-					// should write this result for error handling
-					SDL_FlushRenderer(g_context.get_sdl_renderer());
-					g_context.present(g_console);
+
+					if (!map->isInFov(mouse.c_x, mouse.c_y)) {
+						gui->renderMouseCellCursor();
+						break;
+					}
+
+					const float x_range = mouse.c_x - max_range / 2;
+					const float y_range = mouse.c_y - max_range / 2;
+
+					for (int x_around = mouse.c_x - static_cast<int>(x_range); x_around <= mouse.c_x + static_cast<int>(x_range); x_around++)
+						for (int y_around = mouse.c_y - (static_cast<int>(y_range)); y_around <= mouse.c_y + static_cast<int>(y_range); y_around++)
+							if (
+								map->isInFov(x_around, y_around)
+								// todo
+								// add util distance function
+								&& sqrt(abs(x_around - mouse.c_x) * abs(x_around - mouse.c_x) + abs(y_around - mouse.c_y) * abs(y_around - mouse.c_y)) <= max_range
+							)
+								tcod::draw_rect(
+									g_console,
+									{x_around, y_around, 1, 1},
+									0,
+									std::nullopt,
+									ORANGE,
+									TCOD_BKGND_ADDALPHA(0.2)
+								);
 				}
 				break;
 
@@ -129,16 +149,17 @@ bool Engine::pickATile(int *x, int *y, float max_range)
 					// if LMB return good
 					if (event.button.button == SDL_BUTTON_LEFT) {
 						picking_tile = false;
-						engine.gui->message(LIGHT_YELLOW, "LEFT CLICK");
-						*x =  mouse.c_x;
-						*y = mouse.c_y;
-						return true;
+
+						if (map->isInFov(mouse.c_x, mouse.c_y)) {
+							*x =  mouse.c_x;
+							*y = mouse.c_y;
+							return true;
+						}
 					}
 
 					// if RMB return bad
 					if (event.button.button == SDL_BUTTON_RIGHT) {
 						picking_tile = false;
-						engine.gui->message(LIGHT_YELLOW, "RIGHT CLICK");
 					}
 				}
 				break;
@@ -146,22 +167,45 @@ bool Engine::pickATile(int *x, int *y, float max_range)
 				case SDL_EVENT_KEY_DOWN: {
 
 					picking_tile = false;
+					// strictly internal
 					engine.last_key = event.key.key;
-					// if key return bad (for now);
-					engine.gui->message(LIGHT_YELLOW, "%c", engine.last_key);
 				}
 				break;
 				default:break;
 			}
+
+			// todo
+			// modify this implementation. kinda works for now but its more of a debug tool
+			// if we have cursor shapes with alpha, do we need this?
+
+			// highlight the possible range
+			for (int cx = 0; cx < map->width; cx++)
+				for (int cy = 0; cy < map->height; cy++) {
+					static const auto lighten = [&](const TCOD_ColorRGBA color) {
+						// =() writes alpha channel 255
+						return TCOD_ColorRGB{
+							static_cast<uint8_t>(std::min(round(color.r * 1.2f), 255.0f)),
+							static_cast<uint8_t>(std::min(round(color.g * 1.2f), 255.0f)),
+							static_cast<uint8_t>(std::min(round(color.b * 1.2f), 255.0f)),
+						};
+					};
+
+					if (
+						map->isInFov(cx, cy)
+						&& (
+							max_range == 0
+							|| player->getDistance(cx, cy) <= max_range
+						)
+					) {
+						g_console.at(cx, cy).bg = lighten(g_console.at(cx, cy).bg);
+					}
+				}
+
+			g_context.present(g_console);
 		}
 	}
-	// todo
-	// should write this result for error handling
-	SDL_FlushRenderer(g_context.get_sdl_renderer());
-	g_context.present(g_console);
 
-	return true;
-
+	return false;
 }
 
 
@@ -196,11 +240,13 @@ void Engine::update()
 			break;
 
 			case SDL_EVENT_MOUSE_MOTION:
+				gui->mouseActive = true;
 				setMouseCellCoords(event.motion.x, event.motion.y);
 
 			break;
 
 			case SDL_EVENT_KEY_DOWN:
+				gui->mouseActive = false;
 				last_key = event.key.key;
 				player->update();
 
@@ -221,23 +267,26 @@ void Engine::update()
 
 void Engine::render() const {
 	g_console.clear();
-	// draw the map
+	// draw the map first so any changes are drawn on top
 	map->render();
 
 	// for (Actor **iterator=actors.begin(); iterator != actors.end(); iterator++)
 	//   (*iterator)->render();
 
-	player->render();
-	// show the player's stats
-	gui->render();
 
 	// draw the actors
 	for (const auto actor: actors) {
-		if (map->isInFov(actor->x, actor->y))
+		if (
+			actor != player
+			&& map->isInFov(actor->x, actor->y)
+		)
 			actor->render();
 	}
 
-	g_context.present(g_console);
+	player->render();
+
+	// show the player's stats
+	gui->render();
 }
 
 void Engine::setMouseCellCoords(const double x, const double y) {

@@ -39,7 +39,8 @@ public:
 
 	void sendToBack(Actor *actor);
 	Actor *getClosestMonster(int x, int y, float range) const;
-	bool pickATile(int *x, int *y, float max_range = 0.0f);
+	Actor *getActor(int x, int y) const;
+	bool pickATile(int *x, int *y, float max_range = 0.0f) const;
 
 	void update();
 	void render() const;

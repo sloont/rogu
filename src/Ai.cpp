@@ -125,13 +125,23 @@ void PlayerAi::handleActionKey(Actor *owner, const uint32_t sdl_key)
 		case SDLK_I: {
 			// display inventory
 
-			if (auto actor = chooseFromInventory(owner)) {
+			if (const auto actor = chooseFromInventory(owner)) {
 				actor->pickable->use(actor, owner);
 				engine.game_status = Engine::NEW_TURN;
 			}
 		}
 
-			break;
+		break;
+
+		case SDLK_D: {
+			// drop Pickable
+			if (const auto actor = chooseFromInventory(owner)) {
+				actor->pickable->drop(actor, owner);
+				engine.game_status = Engine::NEW_TURN;
+			}
+		}
+
+		break;
 
 		default:break;
 	}
@@ -145,16 +155,12 @@ Actor *PlayerAi::chooseFromInventory(const Actor *owner)
 	static tcod::Console inv_console(INVENTORY_WIDTH, INVENTORY_HEIGHT);
 
 	// display the inventory frame
-	static constexpr auto ASDF = TCOD_ColorRGB{200, 180, 50};
-	static constexpr auto BLACK = TCOD_ColorRGB{0, 0, 0};
-	static constexpr auto WHITE = TCOD_ColorRGB{255, 255, 255};
-
 	// print_frame is deprecated
 	tcod::print_frame(
 		inv_console,
 		{0, 0, INVENTORY_WIDTH, INVENTORY_HEIGHT},
 		"inventory",
-		&ASDF, &BLACK
+		&CYAN, &BLACK
 	);
 
 	// display the items with their keyboard shortcut
@@ -272,6 +278,42 @@ void MonsterAi::moveOrAttack(Actor *owner, const int target_x, const int target_
 		owner->attacker->attack(owner, engine.player);
 	}
 }
+
+ConfusedMonsterAi::ConfusedMonsterAi(const int n_turns, Ai *oldAi)
+	: n_turns(n_turns),
+	  oldAi(oldAi)
+{
+}
+
+void ConfusedMonsterAi::update(Actor *owner)
+{
+	TCODRandom *rng = TCODRandom::getInstance();
+	const int dx = rng->getInt(-1, 1);
+	const int dy = rng->getInt(-1, 1);
+
+	if (dx != 0 || dy != 0) {
+		const int dest_x = owner->x + dx;
+		const int dest_y = owner->y + dy;
+
+		if (engine.map->canWalk(dest_x, dest_y)) {
+			owner->x = dest_x;
+			owner->y = dest_y;
+		}
+		else {
+			if (Actor *actor = engine.getActor(dest_x, dest_y))
+				owner->attacker->attack(owner, actor);
+		}
+	}
+
+	n_turns--;
+
+	if (n_turns == 0) {
+		owner->ai = oldAi;
+		delete this;
+	}
+}
+
+
 
 
 

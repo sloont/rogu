@@ -161,17 +161,16 @@ void Gui::renderMouseLook() const
 	}
 }
 
+// todo
+// crashed here when maximizing window
 void Gui::renderMouseCellCursor() const {
 	// need the context for calling from engine
-	// todo
-	// find a way to change the glyph color without changing the glyph
-	// e.g. cyan highlight means orange glyph not old fg color
 	if (this->mouseActive) {
 		tcod::draw_rect(
 			g_console,
 			{engine.mouse.c_x, engine.mouse.c_y, 1, 1},
-			0,
-			std::nullopt,
+			g_console.at({engine.mouse.c_x, engine.mouse.c_y}).ch,
+			ORANGE,
 			CYAN,
 			TCOD_BKGND_ADDALPHA(0.2)
 		);

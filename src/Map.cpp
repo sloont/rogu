@@ -135,7 +135,7 @@ void Map::addMonster(const int x, const int y)
 		orc->destructible = new MonsterDestructible(10, 0, "dead orc");
 		orc->attacker = new Attacker(3);
 		orc->ai = new MonsterAi();
-		orc->blocks = true;
+
 		engine.actors.emplace_back(orc);
 
 	}
@@ -148,7 +148,7 @@ void Map::addMonster(const int x, const int y)
 		troll->destructible = new MonsterDestructible(16, 1, "troll carcass");
 		troll->attacker = new Attacker(4);
 		troll->ai = new MonsterAi();
-		troll->blocks = true;
+
 		engine.actors.emplace_back(troll);
 	}
 
@@ -195,6 +195,19 @@ void Map::addItem(const int x, const int y)
 
 		scroll->blocks = false;
 		scroll->pickable = new Fireball(3, 12);
+
+		engine.actors.emplace_back(scroll);
+	}
+	else {
+		// create a scroll of confusion
+		auto scroll = new Actor(
+			x, y,
+			'#', "scroll of confusion",
+			LIGHT_YELLOW
+		);
+
+		scroll->blocks = false;
+		scroll->pickable = new Confuser(10, 8);
 
 		engine.actors.emplace_back(scroll);
 	}

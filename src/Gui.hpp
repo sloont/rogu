@@ -10,9 +10,9 @@ public:
 	Gui();
 	~Gui();
 
-	void render() const;
 	void message(const TCOD_ColorRGB &color, const char *text, ...);
-
+	void renderMouseCellCursor() const;
+	void render() const;
 protected:
 	tcod::Console *console;
 
@@ -33,7 +33,6 @@ protected:
 
 	void renderMouseLook() const;
 
-	void renderMouseCellCursor() const;
 };
 
 #endif //GUI_HPP

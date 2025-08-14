@@ -32,4 +32,16 @@ protected:
 	static void moveOrAttack(Actor *owner, int target_x, int target_y);
 };
 
+class ConfusedMonsterAi final : public Ai
+{
+public:
+	ConfusedMonsterAi(int n_turns, Ai *oldAi);
+
+	void update(Actor *owner) override;
+
+protected:
+	int n_turns;
+	Ai *oldAi;
+};
+
 #endif //AI_HPP

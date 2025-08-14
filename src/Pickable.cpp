@@ -91,7 +91,7 @@ bool Fireball::use(Actor *owner, Actor *wearer)
 
 	int x, y;
 
-	if (!engine.pickATile(&x, &y))
+	if (!engine.pickATile(&x, &y, range))
 		return false;
 
 	// burn everything in range (including player)
@@ -116,6 +116,58 @@ bool Fireball::use(Actor *owner, Actor *wearer)
 
 	return Pickable::use(owner, wearer);
 }
+
+Confuser::Confuser(const int n_turns, const float range)
+	: n_turns(n_turns),
+	  range(range)
+{
+}
+
+bool Confuser::use(Actor *owner, Actor *wearer)
+{
+	engine.gui->message(
+		TURQUOISE,
+		"Left-click an enemy to confuse it,\nor right-click to cancel."
+	);
+
+	int x;
+	int y;
+
+	if (!engine.pickATile(&x, &y, range))
+		return false;
+
+	auto *actor = engine.getActor(x, y);
+
+	if (!actor)
+		return false;
+
+	// confuse the monster for n_turns
+	const auto confusedAi = new ConfusedMonsterAi(n_turns, actor->ai);
+	actor->ai = confusedAi;
+
+	engine.gui->message(
+		DESATURATED_GREEN,
+		"The eyes of the %s look vacant,\nas it starts to stumble around."
+	);
+
+	return Pickable::use(owner, wearer);
+}
+
+void Pickable::drop(Actor *owner, Actor *wearer)
+{
+	if (wearer->container) {
+		wearer->container->remove(owner);
+		engine.actors.emplace_back(owner);
+		owner->x = wearer->x;
+		owner->y = wearer->y;
+
+		engine.gui->message(
+			LIGHT_GREY,
+			"%s drops a %s.", wearer->name, owner->name
+		);
+	}
+}
+
 
 
 
