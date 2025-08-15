@@ -277,16 +277,45 @@ void Map::render() const
 {
 	static constexpr TCOD_ColorRGB DARK_WALL{0, 0, 100};
 	static constexpr TCOD_ColorRGB DARK_GROUND{50, 50, 150};
-	static constexpr TCOD_ColorRGB LIGHT_WALL{80, 70, 35};
-	static constexpr TCOD_ColorRGB LIGHT_GROUND{90, 75, 40};
+	static constexpr TCOD_ColorRGB LIGHT_WALL = DARK_GREY;
+	static constexpr TCOD_ColorRGB LIGHT_GROUND = LIGHT_BLACK;
 
 	for (int x = 0; x < width; x++) {
 		for (int y = 0; y < height; y++) {
+			TCOD_ConsoleTile &tile = g_console.at({x, y});
+			struct Terrain
+			{
+				TCOD_ColorRGB visible;
+				TCOD_ColorRGB explored;
+				int ch;
+			} terrain{};
+
+			if (isWall(x,y))
+			{
+				terrain.visible = LIGHT_GROUND;
+				terrain.explored = DARK_WALL;
+				terrain.ch = '#';
+			}
+			else
+			{
+				terrain.visible = LIGHT_GROUND;
+				terrain.explored = DARK_GROUND;
+				terrain.ch = '.';
+			}
+
 			if (isInFov(x, y))
-				g_console.at({x, y}).bg = isWall(x, y) ? LIGHT_WALL : LIGHT_GROUND;
+			{
+				tile.ch = terrain.ch;
+				tile.fg = WHITE;
+				tile.bg = terrain.visible;
+			}
 
 			else if (isExplored(x, y))
-				g_console.at({x, y}).bg = isWall(x, y) ? DARK_WALL : DARK_GROUND;
+			{
+				// tile.ch = terrain.ch;
+				// tile.fg = WHITE;
+				tile.bg = terrain.explored;
+			}
 		}
 	}
 }
