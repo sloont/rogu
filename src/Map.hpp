@@ -13,6 +13,18 @@ struct Tile {
 	}
 };
 
+class Map;
+class BspListener final : public ITCODBspCallback
+{
+	Map &map; // a map to dig
+	int roomNum; // room number
+	int last_x{}, last_y{}; // center of the last room
+
+public:
+	explicit BspListener(Map &map);
+	bool visitNode(TCODBsp *node, void *userData) override;
+};
+
 class Map {
 public:
 	const int width;

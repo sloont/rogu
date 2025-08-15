@@ -13,7 +13,7 @@ public:
 class PlayerAi final : public Ai
 {
 public:
-	static void handleActionKey(Actor *owner, uint32_t sdl_key);
+	void handleActionKey(Actor *owner, uint32_t sdl_key) const;
 	void update(Actor *owner) override;
 
 protected:

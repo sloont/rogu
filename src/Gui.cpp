@@ -46,9 +46,9 @@ void Gui::render() const {
 	for (const auto msg: log) {
 		static const auto darken = [color_coef](const TCOD_ColorRGB color) {
 			return TCOD_ColorRGB{
-				static_cast<unsigned char>(round(color.r * color_coef)),
-				static_cast<unsigned char>(round(color.g * color_coef)),
-				static_cast<unsigned char>(round(color.b * color_coef))
+				static_cast<uint8_t>(std::round(static_cast<float>(color.r) * color_coef)),
+				static_cast<uint8_t>(round(static_cast<float>(color.g) * color_coef)),
+				static_cast<uint8_t>(round(static_cast<float>(color.b) * color_coef))
 			};
 		};
 
@@ -73,6 +73,8 @@ void Gui::render() const {
 
 	// render mouse look before blit
 	renderMouseLook();
+	// todo
+	//cursor needs to be its own class
 	renderMouseCellCursor();
 
 	// blit the GUI console on the root console
@@ -106,7 +108,7 @@ void Gui::renderBar(
 	);
 
 	if (
-		const auto bar_width = static_cast<int>(value / max_value * width);
+		const auto bar_width = static_cast<int>(value / max_value * static_cast<float>(width));
 		bar_width > 0
 	) {
 		// draw the bar

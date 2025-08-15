@@ -7,9 +7,9 @@ class Pickable {
 public:
 	virtual ~Pickable() = default;
 
-	static bool pick(Actor *owner, const Actor *wearer);
+	bool pick(Actor *owner, const Actor *wearer);
 	virtual bool use(Actor *owner, Actor *wearer);
-	static bool drop(Actor *owner, Actor *wearer);
+	bool drop(Actor *owner, Actor *wearer);
 };
 
 class Healer final : public Pickable {

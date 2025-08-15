@@ -4,57 +4,50 @@ static constexpr int ROOM_MAX_SIZE = 12;
 static constexpr int ROOM_MIN_SIZE = 6;
 
 static constexpr int MAX_ROOM_MONSTERS = 3;
+static constexpr int MAX_ROOM_ITEMS = 10;
 
-class BspListener final : public ITCODBspCallback
+BspListener::BspListener(Map &map)
+	: map(map),
+	  roomNum(0)
 {
-	Map &map; // a map to dig
-	int roomNum; // room number
-	int last_x{}, last_y{}; // center of the last room
+}
 
-public:
-	explicit BspListener(Map &map)
-		: map(map),
-		  roomNum(0)
-	{
-	}
+bool BspListener::visitNode(TCODBsp *node, void *userData)
+{
+	if (node->isLeaf()) {
+		//dig a room
+		TCODRandom *rng=TCODRandom::getInstance();
 
-	bool visitNode(TCODBsp *node, void *userData) override
-	{
-		if (node->isLeaf()) {
-			//dig a room
-			TCODRandom *rng=TCODRandom::getInstance();
+		const int w = rng->getInt(ROOM_MIN_SIZE, node->w - 2);
+		const int h = rng->getInt(ROOM_MIN_SIZE, node->h - 2);
+		const int x = rng->getInt(node->x + 1, node->x + node->w - w - 1);
+		const int y = rng->getInt(node->y + 1, node->y + node->h - h - 1);
 
-			const int w = rng->getInt(ROOM_MIN_SIZE, node->w - 2);
-			const int h = rng->getInt(ROOM_MIN_SIZE, node->h - 2);
-			const int x = rng->getInt(node->x + 1, node->x + node->w - w - 1);
-			const int y = rng->getInt(node->y + 1, node->y + node->h - h - 1);
+		map.createRoom(
+			roomNum == 0,
+			x,
+			y,
+			x + w - 1,
+			y + h - 1
+		);
 
-			map.createRoom(
-				roomNum == 0,
-				x,
-				y,
-				x + w - 1,
-				y + h - 1
-			);
-
-			if (roomNum != 0) {
-				// dig a corridor from the last room
-				map.dig(last_x, last_y, x + w / 2, last_y);
-				map.dig(x + w / 2, last_y, x + w / 2, y + h / 2);
-			}
-
-			last_x = x + w / 2;
-			last_y = y + h / 2;
-			roomNum++;
+		if (roomNum != 0) {
+			// dig a corridor from the last room
+			map.dig(last_x, last_y, x + w / 2, last_y);
+			map.dig(x + w / 2, last_y, x + w / 2, y + h / 2);
 		}
 
-		return true;
+		last_x = x + w / 2;
+		last_y = y + h / 2;
+		roomNum++;
 	}
+
+	return true;
 };
 
 Map::Map(const int width, const int height)
 	: width(width),
-	 height(height)
+	  height(height)
 {
 	tiles = new Tile[ width * height ];
 	map = new TCODMap(width, height);
@@ -153,7 +146,6 @@ void Map::addMonster(const int x, const int y)
 	}
 
 }
-static constexpr int MAX_ROOM_ITEMS = 10;
 
 void Map::addItem(const int x, const int y)
 {

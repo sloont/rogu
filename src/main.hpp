@@ -3,6 +3,7 @@
 
 #include "libtcod.hpp"
 #include <SDL3/SDL_render.h>
+#include <cmath>
 // resolve a circular dependency with Actor and components
 class Actor;
 #include "Destructible.hpp"

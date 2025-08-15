@@ -84,6 +84,8 @@ Fireball::Fireball(const float range, const float damage)
 
 bool Fireball::use(Actor *owner, Actor *wearer)
 {
+	// todo
+	// this is not range, this is aoe
 	engine.gui->message(
 		CYAN,
 		"Left-click a target tile for the fireball,\nor right-click to cancel."
@@ -91,7 +93,7 @@ bool Fireball::use(Actor *owner, Actor *wearer)
 
 	int x, y;
 
-	if (!engine.pickATile(&x, &y, range))
+	if (!engine.pickATile(&x, &y))
 		return false;
 
 	// burn everything in range (including player)
@@ -147,13 +149,13 @@ bool Confuser::use(Actor *owner, Actor *wearer)
 
 	engine.gui->message(
 		DESATURATED_GREEN,
-		"The eyes of the %s look vacant,\nas it starts to stumble around."
+		"The eyes of the %s look vacant,\nas it starts to stumble around.", actor->name
 	);
 
 	return Pickable::use(owner, wearer);
 }
 
-void Pickable::drop(Actor *owner, Actor *wearer)
+bool Pickable::drop(Actor *owner, Actor *wearer)
 {
 	if (wearer->container) {
 		wearer->container->remove(owner);
@@ -165,7 +167,11 @@ void Pickable::drop(Actor *owner, Actor *wearer)
 			LIGHT_GREY,
 			"%s drops a %s.", wearer->name, owner->name
 		);
+
+		return true;
 	}
+
+	return false;
 }
 
 

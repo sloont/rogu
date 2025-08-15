@@ -77,13 +77,17 @@ bool PlayerAi::moveOrAttack(Actor *owner, const int target_x, const int target_y
 	return true;
 }
 
-void PlayerAi::handleActionKey(Actor *owner, const uint32_t sdl_key)
+void PlayerAi::handleActionKey(Actor *owner, const uint32_t sdl_key) const
 {
 	switch (sdl_key) {
 		case SDLK_G: {
 			// pickup item
 			bool found = false;
-
+			if (owner->ai != this)
+			{
+				engine.game_status = Engine::NEW_TURN;
+				return;
+			}
 			for (const auto actor: engine.actors) {
 				if (
 					actor->pickable &&
@@ -212,8 +216,8 @@ Actor *PlayerAi::chooseFromInventory(const Actor *owner)
 
 				if (event.key.key >= SDLK_A && event.key.key <= SDLK_Z) {
 					if (
-						const int index = event.key.key - SDLK_A;
-						index >= 0 && index < owner->container->inventory.size()
+						const unsigned int index = event.key.key - SDLK_A;
+						index < owner->container->inventory.size()
 					)
 						return owner->container->inventory.at(index);
 				}
@@ -225,10 +229,7 @@ Actor *PlayerAi::chooseFromInventory(const Actor *owner)
 	}
 
 	return nullptr;
-
-
 }
-
 
 // how many turns the monster chases the player
 // after losing their sight
@@ -239,6 +240,8 @@ void MonsterAi::update(Actor *owner)
 	if (owner->destructible && owner->destructible->isDead())
 		return;
 
+	// todo
+	// would like a debug util for displaying monster FOV
 	if (engine.map->isInFov(owner->x, owner->y))
 		// we can see the player. move towards them
 		move_count = TRACKING_TURNS;
@@ -260,14 +263,14 @@ void MonsterAi::moveOrAttack(Actor *owner, const int target_x, const int target_
 		const float distance = sqrtf(static_cast<float>(dx * dx + dy * dy));
 		distance >= 2
 	) {
-		dx = static_cast<int>(round(dx / distance));
-		dy = static_cast<int>(round(dy / distance));
+		dx = static_cast<int>(round(static_cast<float>(dx) / distance));
+		dy = static_cast<int>(round(static_cast<float>(dy) / distance));
 
 		if (engine.map->canWalk(owner->x + dx, owner->y + dy)) {
 			owner->x += dx;
 			owner->y += dy;
 		}
-		else if (engine.map->canWalk(owner->x +step_dx, owner->y))
+		else if (engine.map->canWalk(owner->x + step_dx, owner->y))
 			owner->x += step_dx;
 
 		else if (engine.map->canWalk(owner->x, owner-> y + step_dy))

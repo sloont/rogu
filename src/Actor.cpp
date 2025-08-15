@@ -1,7 +1,5 @@
 #include "main.hpp"
 
-extern tcod::Console g_console;
-
 Actor::Actor(const int x, const int y, const int ch, const char *name, const TCOD_ColorRGB &color)
    : x(x),
      y(y),
@@ -19,11 +17,12 @@ Actor::Actor(const int x, const int y, const int ch, const char *name, const TCO
 
 Actor::~Actor()
 {
-	if (attacker) delete attacker;
-	if (destructible) delete destructible;
-	if (ai) delete ai;
-	if (pickable) delete pickable;
-	if (container) delete container;
+	// deleting null pointer has no effect
+	delete attacker;
+	delete destructible;
+	delete ai;
+	delete pickable;
+	delete container;
 }
 
 // todo
@@ -31,8 +30,8 @@ Actor::~Actor()
 // we will be using this a lot
 float Actor::getDistance(const int cx, const int cy) const
 {
-	const int dx = x - cx;
-	const int dy = y - cy;
+	const auto dx = static_cast<float>(x - cx);
+	const auto dy = static_cast<float>(y - cy);
 	return sqrtf(dx * dx + dy * dy);
 }
 
