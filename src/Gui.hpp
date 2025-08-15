@@ -32,6 +32,7 @@ protected:
 	) const;
 
 	void renderMouseLook() const;
+	void renderColorPaletteDebug() const;
 
 };
 

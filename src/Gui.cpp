@@ -76,6 +76,7 @@ void Gui::render() const {
 	// todo
 	//cursor needs to be its own class
 	renderMouseCellCursor();
+	renderColorPaletteDebug();
 
 	// blit the GUI console on the root console
 	tcod::blit(
@@ -178,6 +179,55 @@ void Gui::renderMouseCellCursor() const {
 		);
 	}
 
+}
+
+void Gui::renderColorPaletteDebug() const
+{
+	static constexpr std::array<TCOD_ColorRGB, BAR_WIDTH - 1> COLOR = {
+		DARKER_RED,
+		RED,
+		LIGHT_RED,
+		ORANGE,
+		YELLOW,
+		LIGHT_YELLOW,
+		DESATURATED_GREEN,
+		DARKER_GREEN,
+		TURQUOISE,
+		CYAN,
+		LIGHT_BLUE,
+		VIOLET,
+		WHITE,
+		LIGHT_GREY,
+		DARK_GREY,
+		LIGHT_BLACK
+	};
+
+	tcod::draw_rect(
+		*console,
+		{1, 2, BAR_WIDTH - 1, 4},
+		' ',
+		std::nullopt,
+		LIGHT_BLACK
+	);
+
+	for (int i = 0; i < COLOR.size(); i++)
+	{
+		tcod::draw_rect(
+			*console,
+			{i + 1, 3, 1, 1},
+			' ',
+			std::nullopt,
+			COLOR[i]
+		);
+
+		tcod::draw_rect(
+			*console,
+			{i + 1, 4, 1, 1},
+			'?',
+			COLOR[i],
+			LIGHT_BLACK
+		);
+	}
 }
 
 Gui::Message::Message(const char *text, const TCOD_ColorRGB &color)
