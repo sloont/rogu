@@ -8,24 +8,14 @@ static constexpr int HEIGHT = 43;
 
 Engine::Engine(const int screen_width, const int screen_height)
 	: game_status(STARTUP),
+	  player(nullptr),
+	  map(nullptr),
 	  fovRadius(10),
 	  screen_width(screen_width),
 	  screen_height(screen_height)
 {
 	running = true;
-
-	player = new Actor(40, 25, '@', "player", TCOD_ColorRGB{255, 255, 255});
-	player->destructible = new PlayerDestructible(30, 2, "your cadaver");
-	player->attacker = new Attacker(5);
-	player->ai = new PlayerAi();
-	player->container = new Container(26);
-
-	actors.emplace_back(player);
-
-	map = new Map(WIDTH, HEIGHT);
 	gui = new Gui();
-
-	gui->message(RED, "Welcome stranger!\n Prepare to perish in the Tombs of the Ancient Kings.");
 }
 
 Engine::~Engine()
@@ -227,6 +217,90 @@ bool Engine::pickATile(int *x, int *y, const float max_range) const {
 	return false;
 }
 
+void Engine::init()
+{
+	player = new Actor(40, 25, '@', "player", WHITE);
+	player->destructible = new PlayerDestructible(30, 2, "your cadaver");
+	player->attacker = new Attacker(5);
+	player->ai = new PlayerAi();
+	player->container = new Container(26);
+	actors.push_back(player);
+
+	map = new Map(WIDTH, HEIGHT);
+	map->init(true);
+
+	gui->message(RED, "Welcome stranger!\n Prepare to perish in the Tombs of the Ancient Kings.");
+}
+
+void Engine::load()
+{
+	if (TCODSystem::fileExists("../data/game.sav"))
+	{
+		TCODZip zip;
+		zip.loadFromFile("../data/game.sav");
+
+		// load the map
+		const int width = zip.getInt();
+		const int height = zip.getInt();
+
+		map = new Map(width, height);
+
+		auto actor = new Actor(0, 0, 0, nullptr, WHITE);
+		// then the player
+		actors.push_back(actor);
+		actor->load(zip);
+
+		// then all the other actors
+		int n_actors = zip.getInt();
+
+		while (n_actors > 0)
+		{
+			actor = new Actor(0, 0, 0, nullptr, WHITE);
+			actors.push_back(actor);
+			actor->load(zip);
+			n_actors--;
+		}
+
+		// finally the message log
+		gui->load(zip);
+	}
+	else
+	{
+		engine.init();
+	}
+}
+
+
+void Engine::save()
+{
+	if (player->destructible->isDead())
+		// todo
+		// find a system to replace this deprecated function
+		TCODSystem::deleteFile("../data/game.sav");
+
+	else
+	{
+		TCODZip zip;
+
+		// save the map first
+		zip.putInt(map->width);
+		zip.putInt(map->height);
+
+		map->save(zip);
+
+		// then the player
+		player->save(zip);
+
+		// then all the other actors
+		for (const auto actor: actors)
+			if (actor != player)
+				actor->save(zip);
+
+		// finally the message log
+		gui->save(zip);
+		zip.saveToFile("../data/game.sav");
+	}
+}
 
 void Engine::update()
 {

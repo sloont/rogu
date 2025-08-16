@@ -25,31 +25,38 @@ public:
 	bool visitNode(TCODBsp *node, void *userData) override;
 };
 
-class Map {
+class Map final : public Persistent
+{
 public:
 	const int width;
 	const int height;
 
 	Map(int width, int height);
-	~Map();
+	~Map() override;
 
 	[[nodiscard]] bool isWall(int x, int y) const;
 	[[nodiscard]] bool canWalk(int x, int y) const;
 	[[nodiscard]] bool isInFov(int x, int y) const;
 	[[nodiscard]] bool isExplored(int x, int y) const;
 
-	static void addMonster(int x, int y);
-	static void addItem(int x, int y);
+	void addMonster(int x, int y) const;
+	void addItem(int x, int y) const;
 	void computeFov() const;
+
+	void init(bool with_actors);
+	void load(TCODZip &zip) override;
+	void save(TCODZip &zip) override;
 	void render() const;
 
 protected:
 	Tile *tiles;
 	TCODMap *map;
+	long seed;
+	TCODRandom *rng;
 	friend class BspListener;
 
 	void dig(int x1, int y1, int x2, int y2) const;
-	void createRoom(bool first, int x1, int y1, int x2, int y2) const;
+	void createRoom(bool first, int x1, int y1, int x2, int y2, bool with_actors) const;
 	void setWall(int x, int y) const;
 };
 

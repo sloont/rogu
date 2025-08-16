@@ -16,19 +16,20 @@ bool BspListener::visitNode(TCODBsp *node, void *userData)
 {
 	if (node->isLeaf()) {
 		//dig a room
-		TCODRandom *rng=TCODRandom::getInstance();
+		const int w = map.rng->getInt(ROOM_MIN_SIZE, node->w - 2);
+		const int h = map.rng->getInt(ROOM_MIN_SIZE, node->h - 2);
+		const int x = map.rng->getInt(node->x + 1, node->x + node->w - w - 1);
+		const int y = map.rng->getInt(node->y + 1, node->y + node->h - h - 1);
 
-		const int w = rng->getInt(ROOM_MIN_SIZE, node->w - 2);
-		const int h = rng->getInt(ROOM_MIN_SIZE, node->h - 2);
-		const int x = rng->getInt(node->x + 1, node->x + node->w - w - 1);
-		const int y = rng->getInt(node->y + 1, node->y + node->h - h - 1);
+		const auto with_actors = static_cast<bool>(userData);
 
 		map.createRoom(
 			roomNum == 0,
 			x,
 			y,
 			x + w - 1,
-			y + h - 1
+			y + h - 1,
+			with_actors
 		);
 
 		if (roomNum != 0) {
@@ -47,23 +48,12 @@ bool BspListener::visitNode(TCODBsp *node, void *userData)
 
 Map::Map(const int width, const int height)
 	: width(width),
-	  height(height)
+	  height(height),
+	  tiles(nullptr),
+	  map(nullptr),
+	  rng(nullptr)
 {
-	tiles = new Tile[ width * height ];
-	map = new TCODMap(width, height);
-
-	TCODBsp bsp(0, 0, width, height);
-
-	bsp.splitRecursive(
-		nullptr,
-		8,
-		ROOM_MAX_SIZE,
-		ROOM_MAX_SIZE,
-		1.5f,
-		1.5f
-	);
-	BspListener listener(*this);
-	bsp.traverseInvertedLevelOrder(&listener, nullptr);
+	seed = TCODRandom::getInstance()->getInt(0, 0x7FFFFFFF);
 }
 
 Map::~Map()
@@ -114,43 +104,42 @@ bool Map::isExplored(const int x, const int y) const
 	return tiles[ x + y * width ].explored;
 }
 
-void Map::addMonster(const int x, const int y)
+void Map::addMonster(const int x, const int y) const
 {
-	if (
-		TCODRandom *rng = TCODRandom::getInstance();
-		rng->getInt(0, 100) < 80
-	) {
+	if (rng->getInt(0, 100) < 80) {
 		//create an orc
-		auto orc = new Actor(
-			x, y, 'o', "orc", DESATURATED_GREEN
+		const auto orc = new Actor(
+			x, y,
+			'o', "orc",
+			DESATURATED_GREEN
 		);
 
 		orc->destructible = new MonsterDestructible(10, 0, "dead orc");
 		orc->attacker = new Attacker(3);
 		orc->ai = new MonsterAi();
-
-		engine.actors.emplace_back(orc);
+		engine.actors.push_back(orc);
 
 	}
 	else {
 		// create a troll
-		auto troll = new Actor(
-			x, y, 'T', "troll", DARKER_GREEN
+		const auto troll = new Actor(
+			x, y,
+			'T', "troll",
+			DARKER_GREEN
 		);
 
 		troll->destructible = new MonsterDestructible(16, 1, "troll carcass");
 		troll->attacker = new Attacker(4);
 		troll->ai = new MonsterAi();
+		engine.actors.push_back(troll);
 
-		engine.actors.emplace_back(troll);
+
 	}
 
 }
 
-void Map::addItem(const int x, const int y)
+void Map::addItem(const int x, const int y) const
 {
-	TCODRandom *rng = TCODRandom::getInstance();
-
 	if (const int dice = rng->getInt(0, 100); dice < 70) {
 		// create a health potion
 		auto *health_potion = new Actor(
@@ -166,7 +155,7 @@ void Map::addItem(const int x, const int y)
 	}
 	else if (dice < 70 + 10) {
 		// create a scroll of lightning bolt
-		auto scroll = new Actor(
+		const auto scroll = new Actor(
 			x, y,
 			'#', "scroll of lightning bolt",
 			LIGHT_YELLOW
@@ -174,12 +163,13 @@ void Map::addItem(const int x, const int y)
 
 		scroll->blocks = false;
 		scroll->pickable = new LightningBolt(5, 20);
-
-		engine.actors.emplace_back(scroll);
+		engine.actors.push_back(scroll);
 	}
+	// todo
+	// a more readable system for spawn rates
 	else if (dice < 70 + 10 + 10) {
 		// create a scroll of fireball
-		auto scroll = new Actor(
+		const auto scroll = new Actor(
 			x, y,
 			'#', "scroll of fireball",
 			LIGHT_YELLOW
@@ -187,12 +177,11 @@ void Map::addItem(const int x, const int y)
 
 		scroll->blocks = false;
 		scroll->pickable = new Fireball(3, 12);
-
-		engine.actors.emplace_back(scroll);
+		engine.actors.push_back(scroll);
 	}
 	else {
 		// create a scroll of confusion
-		auto scroll = new Actor(
+		const auto scroll = new Actor(
 			x, y,
 			'#', "scroll of confusion",
 			LIGHT_YELLOW
@@ -200,8 +189,7 @@ void Map::addItem(const int x, const int y)
 
 		scroll->blocks = false;
 		scroll->pickable = new Confuser(10, 8);
-
-		engine.actors.emplace_back(scroll);
+		engine.actors.push_back(scroll);
 	}
 }
 
@@ -230,9 +218,12 @@ void Map::createRoom(
 	const int x1,
 	const int y1,
 	const int x2,
-	const int y2
+	const int y2,
+	bool with_actors
 ) const {
 	dig(x1, y1, x2, y2);
+
+	if (!with_actors) return;
 
 	if (first) {
 		// put the player in the first room
@@ -240,7 +231,6 @@ void Map::createRoom(
 		engine.player->y = (y1 + y2) / 2;
 	}
 	else {
-		TCODRandom *rng = TCODRandom::getInstance();
 		int n_monsters = rng->getInt(0, MAX_ROOM_MONSTERS);
 
 		while (n_monsters > 0) {
@@ -273,6 +263,41 @@ void Map::setWall(const int x, const int y) const {
 	tiles[ x + y * width ].canWalk = false;
 }
 
+void Map::init(bool with_actors)
+{
+	rng = new TCODRandom(seed, TCOD_RNG_CMWC);
+	tiles = new Tile[width * height];
+	map = new TCODMap(width, height);
+
+	TCODBsp bsp(0, 0, width, height);
+
+	bsp.splitRecursive(
+		nullptr,
+		8,
+		ROOM_MAX_SIZE,
+		ROOM_MAX_SIZE,
+		1.5f,
+		1.5f
+	);
+	BspListener listener(*this);
+	bsp.traverseInvertedLevelOrder(&listener, (void *)with_actors);
+}
+
+void Map::load(TCODZip &zip)
+{
+	seed = zip.getInt();
+	init(false);
+}
+
+void Map::save(TCODZip &zip)
+{
+	zip.putInt(seed);
+
+	for (int i = 0; i < width * height; i++)
+		zip.putInt(tiles[i].explored);
+}
+
+
 void Map::render() const
 {
 	static constexpr TCOD_ColorRGB DARK_WALL{0, 0, 100};
@@ -282,7 +307,7 @@ void Map::render() const
 
 	for (int x = 0; x < width; x++) {
 		for (int y = 0; y < height; y++) {
-			TCOD_ConsoleTile &tile = g_console.at({x, y});
+			auto &[ch, fg, bg] = g_console.at({x, y});
 			struct Terrain
 			{
 				TCOD_ColorRGB visible;
@@ -305,16 +330,16 @@ void Map::render() const
 
 			if (isInFov(x, y))
 			{
-				tile.ch = terrain.ch;
-				tile.fg = WHITE;
-				tile.bg = terrain.visible;
+				ch = terrain.ch;
+				fg = WHITE;
+				bg = terrain.visible;
 			}
 
 			else if (isExplored(x, y))
 			{
 				// tile.ch = terrain.ch;
 				// tile.fg = WHITE;
-				tile.bg = terrain.explored;
+				bg = terrain.explored;
 			}
 		}
 	}

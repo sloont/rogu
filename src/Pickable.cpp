@@ -15,6 +15,25 @@ bool Pickable::pick(Actor *owner, const Actor *wearer)
 	return false;
 }
 
+Pickable *Pickable::create(TCODZip &zip)
+{
+	const auto type = static_cast<PickableType>(zip.getInt());
+	Pickable *pickable = nullptr;
+
+	switch (type)
+	{
+		case HEALER: pickable = new Healer(0); break;
+		case LIGHTNING_BOLT: pickable = new LightningBolt(0, 0); break;
+		case FIREBALL: pickable = new Fireball(0, 0); break;
+		case CONFUSER: pickable = new Confuser(0, 0); break;
+		default: return pickable;
+	}
+
+	pickable->load(zip);
+	return pickable;
+}
+
+
 bool Pickable::use(Actor *owner, Actor *wearer)
 {
 	if (wearer->container) {
@@ -33,7 +52,7 @@ Healer::Healer(const float amount)
 }
 
 // todo
-// gui messages for using health potions are not working
+// gui messages for using health potions
 bool Healer::use(Actor *owner, Actor *wearer)
 {
 	if (wearer->destructible) {
@@ -45,6 +64,54 @@ bool Healer::use(Actor *owner, Actor *wearer)
 	}
 
 	return false;
+}
+
+void Healer::load(TCODZip &zip)
+{
+	amount = zip.getFloat();
+}
+
+void Healer::save(TCODZip &zip)
+{
+	zip.putInt(HEALER);
+	zip.putFloat(amount);
+}
+
+void LightningBolt::load(TCODZip &zip)
+{
+	range = zip.getFloat();
+	damage = zip.getFloat();
+}
+
+void LightningBolt::save(TCODZip &zip)
+{
+	zip.putInt(LIGHTNING_BOLT);
+	zip.putFloat(range);
+	zip.putFloat(damage);
+}
+
+// todo
+// when Fireball is changed to not inherit from Lightning, it will need load
+// void Fireball::load(TCODZip &zip){}
+
+void Fireball::save(TCODZip &zip)
+{
+	zip.putInt(FIREBALL);
+	zip.putFloat(range);
+	zip.putFloat(damage);
+}
+
+void Confuser::load(TCODZip &zip)
+{
+	n_turns = zip.getInt();
+	range = zip.getFloat();
+}
+
+void Confuser::save(TCODZip &zip)
+{
+	zip.putInt(CONFUSER);
+	zip.putInt(n_turns);
+	zip.putFloat(range);
 }
 
 LightningBolt::LightningBolt(const float range, const float damage)

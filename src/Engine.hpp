@@ -38,10 +38,13 @@ public:
 	~Engine();
 
 	void sendToBack(Actor *actor);
-	Actor *getClosestMonster(int x, int y, float range) const;
-	Actor *getActor(int x, int y) const;
+	[[nodiscard]] Actor *getClosestMonster(int x, int y, float range) const;
+	[[nodiscard]] Actor *getActor(int x, int y) const;
 	bool pickATile(int *x, int *y, float max_range = 0.0f) const;
 
+	void init();
+	void load();
+	void save();
 	void update();
 	void render() const;
 

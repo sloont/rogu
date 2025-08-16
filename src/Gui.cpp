@@ -15,6 +15,32 @@ Gui::~Gui()
 		delete msg;
 }
 
+void Gui::load(TCODZip &zip)
+{
+	int n_messages = zip.getInt();
+
+	while (n_messages > 0)
+	{
+		const char *text = zip.getString();
+		const TCODColor c = zip.getColor();
+		const auto color = TCOD_ColorRGB{c.r, c.g, c.b};
+		message(color, text);
+		n_messages--;
+	}
+}
+
+void Gui::save(TCODZip &zip)
+{
+	zip.putInt(static_cast<int>(log.size()));
+
+	for (const auto message: log)
+	{
+		const auto color = TCODColor{message->color.r, message->color.g, message->color.b};
+		zip.putString(message->text);
+		zip.putColor(&color);
+	}
+}
+
 static constexpr auto MSG_X = BAR_WIDTH + 2;
 static constexpr auto MSG_HEIGHT = PANEL_HEIGHT - 1;
 
@@ -286,7 +312,7 @@ void Gui::message(const TCOD_ColorRGB &color, const char *text, ...)
 
 		// add a new message to the log
 		auto msg = new Message(line_begin, color);
-		log.emplace_back(msg);
+		log.push_back(msg);
 
 		// go to next line
 		if (line_end)

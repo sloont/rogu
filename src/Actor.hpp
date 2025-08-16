@@ -1,9 +1,12 @@
 #ifndef ACTOR_HPP
 #define ACTOR_HPP
+
 #include "main.hpp"
 
-static constexpr int MAX_NAME_LENGTH = 64;
-class Actor {
+constexpr int MAX_NAME_LENGTH = 64;
+
+class Actor final : public Persistent
+{
 public:
 	int x;
 	int y; // positions on map
@@ -19,10 +22,12 @@ public:
 	Container *container; // something that can contain actors
 
 	Actor(int x, int y, int ch, const char *name, const TCOD_ColorRGB &color);
-	~Actor();
+	~Actor() override;
 
-	float getDistance(int cx, int cy) const;
+	[[nodiscard]] float getDistance(int cx, int cy) const;
 
+	void load(TCODZip &zip) override;
+	void save(TCODZip &zip) override;
 	void update();
 	void render() const;
 };

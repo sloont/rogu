@@ -41,6 +41,8 @@ int main(int argc, char **argv)
 	vp_options.clear_color = BLACK;
 	g_context = tcod::Context(params);
 
+	engine.load();
+
 	while (engine.running)
 	{
 		engine.update();
@@ -48,5 +50,8 @@ int main(int argc, char **argv)
 
 		g_context.present(g_console);
 	}
+
+	engine.save();
+
 	return 0;
 }

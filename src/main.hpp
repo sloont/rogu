@@ -6,6 +6,7 @@
 #include <cmath>
 // resolve a circular dependency with Actor and components
 class Actor;
+#include "Persistent.hpp"
 #include "Destructible.hpp"
 #include "Attacker.hpp"
 #include "Ai.hpp"
@@ -29,6 +30,7 @@ static constexpr auto LIGHT_GREY		= TCOD_ColorRGB{158, 162, 179};
 static constexpr auto LIGHT_BLACK		= TCOD_ColorRGB{ 36,  37,  42};
 static constexpr auto BLACK				= TCOD_ColorRGB{  6,   7,  13};
 static constexpr auto LIGHT_RED			= TCOD_ColorRGB{255,  63,  63};
+static constexpr auto DARK_RED          = TCOD_ColorRGB{191,   0,   0};
 static constexpr auto DARKER_RED		= TCOD_ColorRGB{127,   0,   0};
 static constexpr auto TURQUOISE			= TCOD_ColorRGB{ 92, 224, 237};
 static constexpr auto CYAN				= TCOD_ColorRGB{  0, 136, 169};

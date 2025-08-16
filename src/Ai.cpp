@@ -1,6 +1,25 @@
 #include <SDL3/SDL.h>
 #include "main.hpp"
 
+Ai *Ai::create(TCODZip &zip)
+{
+	const auto type = static_cast<AiType>(zip.getInt());
+	Ai *ai = nullptr;
+
+	switch (type)
+	{
+		case PLAYER: ai = new PlayerAi(); break;
+		case MONSTER: ai = new MonsterAi(); break;
+		case CONFUSED_MONSTER: ai = new ConfusedMonsterAi(0, nullptr); break;
+		default: return ai;
+	}
+
+	ai->load(zip);
+
+	return ai;
+}
+
+
 void PlayerAi::update(Actor *owner)
 {
 	if (owner->destructible && owner->destructible->isDead())
@@ -231,6 +250,15 @@ Actor *PlayerAi::chooseFromInventory(const Actor *owner)
 	return nullptr;
 }
 
+void PlayerAi::load(TCODZip &zip)
+{
+}
+
+void PlayerAi::save(TCODZip &zip)
+{
+	zip.putInt(PLAYER);
+}
+
 // how many turns the monster chases the player
 // after losing their sight
 static constexpr int TRACKING_TURNS = 3;
@@ -282,11 +310,37 @@ void MonsterAi::moveOrAttack(Actor *owner, const int target_x, const int target_
 	}
 }
 
+void MonsterAi::load(TCODZip &zip)
+{
+	move_count = zip.getInt();
+}
+
+void MonsterAi::save(TCODZip &zip)
+{
+	zip.putInt(MONSTER);
+	zip.putInt(move_count);
+}
+
 ConfusedMonsterAi::ConfusedMonsterAi(const int n_turns, Ai *oldAi)
 	: n_turns(n_turns),
 	  oldAi(oldAi)
 {
 }
+
+void ConfusedMonsterAi::load(TCODZip &zip)
+{
+	n_turns = zip.getInt();
+	oldAi = Ai::create(zip);
+}
+
+void ConfusedMonsterAi::save(TCODZip &zip)
+{
+	zip.putInt(CONFUSED_MONSTER);
+	zip.putInt(n_turns);
+	oldAi->save(zip);
+}
+
+
 
 void ConfusedMonsterAi::update(Actor *owner)
 {

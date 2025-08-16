@@ -2,17 +2,21 @@
 #define GUI_HPP
 #include "libtcod.hpp"
 
-class Gui
+class Gui final : public Persistent
 {
 public:
 	bool mouseActive = false;
 
 	Gui();
-	~Gui();
+	~Gui() override;
 
 	void message(const TCOD_ColorRGB &color, const char *text, ...);
 	void renderMouseCellCursor() const;
+
+	void load(TCODZip &zip) override;
+	void save(TCODZip &zip) override;
 	void render() const;
+
 protected:
 	tcod::Console *console;
 
